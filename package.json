@@ -94,6 +94,7 @@
     "kbar": "^0.1.0-beta.48",
     "lowlight": "^3.3.0",
     "mammoth": "^1.12.0",
+    "marked": "^15.0.12",
     "match-sorter": "^8.2.0",
     "motion": "^11.18.2",
     "next": "16.2.1",

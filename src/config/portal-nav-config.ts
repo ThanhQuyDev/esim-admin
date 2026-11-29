@@ -101,6 +101,14 @@ export const portalNavGroups: NavGroup[] = [
         items: []
       },
       {
+        // Partner API (29/11/2026): the partner's own website buys through us.
+        title: 'Kết nối API',
+        url: '/dashboard/portal/api',
+        icon: 'code',
+        isActive: false,
+        items: []
+      },
+      {
         title: 'Cấu hình thương hiệu',
         url: '/dashboard/portal/brand',
         icon: 'media',
@@ -140,7 +148,9 @@ export const DISTRIBUTION_ONLY_PORTAL_URLS = [
   '/dashboard/portal/esims',
   // Mua hàng bằng ví ký quỹ, và đối chiếu giá vốn với giá niêm yết (#046).
   '/dashboard/portal/catalogue',
-  '/dashboard/portal/revenue'
+  '/dashboard/portal/revenue',
+  // Kết nối API: buying with the deposit wallet, from the partner's site.
+  '/dashboard/portal/api'
 ];
 
 /**

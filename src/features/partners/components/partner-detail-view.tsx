@@ -26,6 +26,7 @@ import { PartnerStatsSection } from './partner-stats-section';
 import { PartnerWalletSheet } from './partner-wallet-sheet';
 import { RejectPartnerModal } from './reject-partner-modal';
 import { PartnerCreditLimitCard } from './partner-credit-limit-card';
+import { PartnerApiAccessCard } from './partner-api-access-card';
 import { PartnerStatementCard } from './partner-statement-card';
 import { PartnerStatusHistoryCard } from './partner-status-history-card';
 import {
@@ -520,6 +521,9 @@ export function PartnerDetailView({ partnerId }: { partnerId: number }) {
 
             {/* Buying on credit instead of a deposit (vande #056). */}
             {!isKol && <PartnerCreditLimitCard partner={partner} onSaved={refetch} />}
+
+            {/* The partner API (29/11/2026). */}
+            {!isKol && <PartnerApiAccessCard partnerId={partnerId} />}
 
             {/* Only shown once the partner runs the programme (doitac-1410 #004). */}
             {runsProgramme && (
