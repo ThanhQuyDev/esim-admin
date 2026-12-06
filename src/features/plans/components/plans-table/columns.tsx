@@ -438,7 +438,11 @@ export function buildColumns(options: PlanColumnOptions = {}): ColumnDef<Plan>[]
               {formatUsd(usd.price)} - {Number(row.original.vndPrice).toLocaleString('vi-VN')}đ
             </span>
             <span className='text-muted-foreground text-xs'>
-              Giá gốc: {formatUsd(usd.cost, 4)} · Giá bán: {formatUsd(usd.retail)}
+              {/* The supplier's own suggested retail, the source of the struck-out
+                price — not our sale price, which is the line above. "—" when the
+                supplier quotes none (MicroEsim) (vande-0612 #002). */}
+              Giá gốc: {formatUsd(usd.cost, 4)} · Giá bán lẻ NCC:{' '}
+              {formatUsd(usd.retail !== null && usd.retail > (usd.cost ?? 0) ? usd.retail : null)}
             </span>
             {/* Includes the supplier's surcharge (v3 #018); "Giá gốc" is the raw
               figure their API quotes. */}
