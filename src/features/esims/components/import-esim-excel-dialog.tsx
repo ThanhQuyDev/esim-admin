@@ -147,7 +147,9 @@ export function ImportEsimExcelDialog({ kind }: { kind: EsimKind }) {
             {copy.button}
           </Button>
         </DialogTrigger>
-        <DialogContent className='sm:max-w-md'>
+        {/* Wider, and never a sideways scroll: the long notes wrap and a tall
+            popup scrolls down instead (vande-0612 #010). */}
+        <DialogContent className='max-h-[90vh] overflow-x-hidden overflow-y-auto break-words sm:max-w-2xl'>
           <DialogHeader>
             <DialogTitle>{copy.title}</DialogTitle>
             <DialogDescription>

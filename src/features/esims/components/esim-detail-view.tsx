@@ -201,9 +201,15 @@ function appSupportText(plan: EsimPlan | null): string | null {
   return works.length ? `Chỉ hỗ trợ ${works.join(', ')}` : 'Không hỗ trợ TikTok, ChatGPT và Claude';
 }
 
-/** Days used / total days, counted from activation (or install) to expiry. */
+/**
+ * Days used / total days, counted from activation to expiry. Installing the
+ * eSIM starts the clock only for a plan whose days count from installation:
+ * one counted from the first connection waits for the activation time
+ * (vande-0612 #010).
+ */
 function daysProgress(esim: EsimDetail): { used: number; total: number } | null {
-  const start = esim.activatedAt ?? esim.installedAt;
+  const start =
+    esim.activatedAt ?? (esim.plan?.validityStart === 'installation' ? esim.installedAt : null);
   const total =
     (esim.chosenDays && esim.chosenDays > 0 ? esim.chosenDays : (esim.plan?.durationDays ?? 0)) +
     (esim.addedDays ?? 0);
