@@ -21,7 +21,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return new NextResponse(await res.arrayBuffer(), {
+  // Passed on as it arrives: the API streams a long price list, and waiting
+  // for all of it ran past the proxy's timeout (vande-0612 #012).
+  return new NextResponse(res.body, {
     status: 200,
     headers: {
       'Content-Type':
