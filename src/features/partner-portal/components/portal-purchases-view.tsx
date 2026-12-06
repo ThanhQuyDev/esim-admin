@@ -14,18 +14,20 @@
  */
 
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog';
@@ -429,9 +431,9 @@ export function PortalPurchasesView() {
 
       <PickEsimDialog
         picking={picking}
-        onPick={(iccid) => {
+        onPick={(iccids) => {
           if (picking) {
-            setRequest({ iccid, orderNumber: picking.purchase.orderNumber, kind: picking.kind });
+            setRequest({ iccids, orderNumber: picking.purchase.orderNumber, kind: picking.kind });
           }
           setPicking(null);
         }}
@@ -466,19 +468,31 @@ function ProductSummary({ purchase }: { purchase: MyPurchase }) {
   );
 }
 
-/** Which of the order's eSIMs the fault or refund is about (doitac-3010 #029). */
+/**
+ * Which of the order's eSIMs the fault or refund is about (doitac-3010 #029):
+ * ticked, as many as needed at once (vande-0612 #013) — it was one "Chọn"
+ * button per eSIM, and the whole thing again for each next one.
+ */
 function PickEsimDialog({
   picking,
   onPick,
   onClose
 }: {
   picking: { purchase: MyPurchase; kind: FaultKind } | null;
-  onPick: (iccid: string) => void;
+  onPick: (iccids: string[]) => void;
   onClose: () => void;
 }) {
   const esims = (picking?.purchase.esims ?? []).filter(
     (e) => picking?.kind === 'fault' || e.refundable
   );
+  const free = esims.filter((e) => !e.openReport).map((e) => e.iccid);
+  const [ticked, setTicked] = useState<string[]>([]);
+  useEffect(() => setTicked([]), [picking]);
+  const all = free.length > 0 && ticked.length === free.length;
+  const toggle = (iccid: string, on: boolean) =>
+    setTicked((cur) =>
+      on ? [...cur.filter((x) => x !== iccid), iccid] : cur.filter((x) => x !== iccid)
+    );
   return (
     <Dialog open={Boolean(picking)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className='sm:max-w-md' data-testid='purchase-pick-esim'>
@@ -495,22 +509,61 @@ function PickEsimDialog({
               : 'Đơn này chưa có eSIM nào.'}
           </p>
         ) : (
-          <ul className='divide-y rounded-md border'>
-            {esims.map((esim) => (
-              <li key={esim.iccid} className='flex items-center justify-between gap-2 p-2'>
-                <span className='font-mono text-xs'>{esim.iccid}</span>
-                {esim.openReport ? (
-                  <span className='text-xs text-red-600 dark:text-red-400'>
-                    {esim.openReport === 'refund' ? 'Đang xem xét hoàn tiền' : 'Đang chờ xử lý lỗi'}
-                  </span>
-                ) : (
-                  <Button size='sm' variant='outline' onClick={() => onPick(esim.iccid)}>
-                    Chọn
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
+          <>
+            {free.length > 1 && (
+              <label className='flex cursor-pointer items-center gap-2 px-2 text-sm font-medium'>
+                <Checkbox
+                  checked={all ? true : ticked.length ? 'indeterminate' : false}
+                  onCheckedChange={(v) => setTicked(v === true ? free : [])}
+                  aria-label='Chọn tất cả eSIM'
+                  data-testid='pick-esim-all'
+                />
+                Chọn tất cả ({free.length})
+              </label>
+            )}
+            <ul className='max-h-80 divide-y overflow-y-auto rounded-md border'>
+              {esims.map((esim) => (
+                <li key={esim.iccid}>
+                  <label
+                    className={cn(
+                      'flex items-center justify-between gap-2 p-2',
+                      !esim.openReport && 'hover:bg-muted/50 cursor-pointer'
+                    )}
+                  >
+                    <span className='flex items-center gap-2'>
+                      <Checkbox
+                        checked={ticked.includes(esim.iccid)}
+                        disabled={Boolean(esim.openReport)}
+                        onCheckedChange={(v) => toggle(esim.iccid, v === true)}
+                        aria-label={`Chọn eSIM ${esim.iccid}`}
+                        data-testid={`pick-esim-${esim.iccid}`}
+                      />
+                      <span className='font-mono text-xs'>{esim.iccid}</span>
+                    </span>
+                    {esim.openReport && (
+                      <span className='text-xs text-red-600 dark:text-red-400'>
+                        {esim.openReport === 'refund'
+                          ? 'Đang xem xét hoàn tiền'
+                          : 'Đang chờ xử lý lỗi'}
+                      </span>
+                    )}
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <DialogFooter>
+              <Button variant='outline' onClick={onClose}>
+                Huỷ
+              </Button>
+              <Button
+                disabled={!ticked.length}
+                onClick={() => onPick(free.filter((x) => ticked.includes(x)))}
+                data-testid='pick-esim-continue'
+              >
+                Tiếp tục{ticked.length ? ` (${ticked.length} eSIM)` : ''}
+              </Button>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>

@@ -68,8 +68,24 @@ const FAULT_COPY: Record<FaultKind, { title: string; subject: string; submit: st
 const REASON_MAX = 2000;
 const MAX_FILES = 5;
 
-/** No ICCID = the request is about the whole order (doitac-1410 #042). */
-export type EsimRequestTarget = { iccid?: string; orderNumber: string; kind: FaultKind };
+/**
+ * No ICCID = the request is about the whole order (doitac-1410 #042).
+ * `iccids`: several eSIMs of the order at once (vande-0612 #013) — one
+ * request each, as for a single one, so each is still handled on its own.
+ */
+export type EsimRequestTarget = {
+  iccid?: string;
+  iccids?: string[];
+  orderNumber: string;
+  kind: FaultKind;
+};
+
+/** The eSIMs a request is about; none = the whole order. */
+function targetIccids(target: EsimRequestTarget | null): string[] {
+  if (!target) return [];
+  if (target.iccids?.length) return target.iccids;
+  return target.iccid ? [target.iccid] : [];
+}
 
 export function EsimRequestDialog({
   target,
@@ -79,6 +95,7 @@ export function EsimRequestDialog({
   onClose: () => void;
 }) {
   const faulty = target;
+  const iccids = targetIccids(target);
   const [reason, setReason] = useState('');
   const [attachments, setAttachments] = useState<{ name: string; url: string }[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -91,25 +108,46 @@ export function EsimRequestDialog({
   };
 
   const reportFault = useMutation({
-    mutationFn: (input: { reason: string; attachments: string[] }): Promise<unknown> =>
-      faulty!.iccid
-        ? reportEsimFault({
+    mutationFn: async (input: { reason: string; attachments: string[] }): Promise<string[]> => {
+      if (!iccids.length) {
+        await requestForPurchase(faulty!.orderNumber, { kind: faulty!.kind, ...input });
+        return [];
+      }
+      // One after another: each opens its own request (vande-0612 #013).
+      const failed: string[] = [];
+      let lastError: Error | null = null;
+      for (const iccid of iccids) {
+        try {
+          await reportEsimFault({
             orderNumber: faulty!.orderNumber,
-            iccid: faulty!.iccid,
+            iccid,
             kind: faulty!.kind,
             ...input
-          })
-        : requestForPurchase(faulty!.orderNumber, { kind: faulty!.kind, ...input }),
-    onSuccess: () => {
+          });
+        } catch (err) {
+          failed.push(iccid);
+          lastError = err as Error;
+        }
+      }
+      if (failed.length === iccids.length && lastError) throw lastError;
+      return failed;
+    },
+    onSuccess: (failed) => {
+      const sent = iccids.length ? iccids.length - failed.length : 0;
+      const what = faulty?.kind === 'refund' ? 'yêu cầu hoàn tiền' : 'báo lỗi';
       toast.success(
-        faulty?.kind === 'refund'
-          ? 'Đã gửi yêu cầu hoàn tiền. esim.vn sẽ kiểm tra và phản hồi qua phiếu hỗ trợ.'
-          : 'Đã gửi báo lỗi. esim.vn sẽ kiểm tra và phản hồi qua phiếu hỗ trợ.'
+        `Đã gửi ${what}${sent > 1 ? ` cho ${sent} eSIM` : ''}. esim.vn sẽ kiểm tra và phản hồi qua phiếu hỗ trợ.`
       );
+      if (failed.length) {
+        toast.error(`Chưa gửi được cho ${failed.length} eSIM: ${failed.join(', ')}`);
+      }
       closeFault();
       void queryClient.invalidateQueries({ queryKey: partnerPortalKeys.all });
     },
-    onError: (error: Error) => toast.error(error.message)
+    onError: (error: Error) => {
+      toast.error(error.message);
+      void queryClient.invalidateQueries({ queryKey: partnerPortalKeys.all });
+    }
   });
 
   return (
@@ -144,7 +182,7 @@ export function EsimRequestDialog({
                 value={faulty?.orderNumber ?? ''}
               />
             </div>
-            {faulty?.iccid && (
+            {iccids.length === 1 && (
               <div className='space-y-2'>
                 <Label htmlFor='fault-iccid'>ICCID</Label>
                 <Input
@@ -152,11 +190,24 @@ export function EsimRequestDialog({
                   tabIndex={-1}
                   readOnly
                   className='font-mono'
-                  value={faulty.iccid}
+                  value={iccids[0]}
                 />
               </div>
             )}
           </div>
+          {iccids.length > 1 && (
+            <div className='space-y-2'>
+              <Label>ICCID ({iccids.length} eSIM)</Label>
+              <ul
+                className='bg-muted/40 max-h-32 overflow-y-auto rounded-md border p-2 font-mono text-xs'
+                data-testid='fault-iccids'
+              >
+                {iccids.map((iccid) => (
+                  <li key={iccid}>{iccid}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className='space-y-2'>
             <Label htmlFor='fault-reason'>Mô tả</Label>
             <Textarea
