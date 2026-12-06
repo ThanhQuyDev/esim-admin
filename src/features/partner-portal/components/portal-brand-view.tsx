@@ -28,9 +28,8 @@ import { myProfileQueryOptions } from '../api/queries';
 import { previewBrandEmail, uploadAttachment } from '../api/service';
 import type { PartnerBrandInfo } from '../api/types';
 
-/** esim.vn's own logo — what the email shows when the partner has none. */
-const DEFAULT_LOGO =
-  'https://res.cloudinary.com/drozbviwb/image/upload/v1780067058/logo_esimvn_zycejk.png';
+/** esim.vn's own orange logo — what the email shows when the partner has none (vande-0612 #005). */
+const DEFAULT_LOGO = '/brand/esimvn-qr-logo.png';
 
 type Position = 'left' | 'center' | 'right';
 

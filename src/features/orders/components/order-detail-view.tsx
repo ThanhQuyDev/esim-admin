@@ -172,10 +172,13 @@ function formatCurrency(amount: number, currency: string) {
   }).format(amount);
 }
 
-function CopyLinkButton({ value }: { value: string }) {
+function CopyLinkButton({ value, label = 'Copy link' }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
+  const handleCopy = (e: React.MouseEvent) => {
+    // Inside an eSIM row's <summary> a click would also open or close the row.
+    e.preventDefault();
+    e.stopPropagation();
     navigator.clipboard.writeText(value);
     setCopied(true);
     toast.success('Đã copy vào clipboard');
@@ -189,7 +192,7 @@ function CopyLinkButton({ value }: { value: string }) {
       size='icon'
       onClick={handleCopy}
       className='h-8 w-8 shrink-0'
-      aria-label='Copy link'
+      aria-label={label}
       title={copied ? 'Đã copy!' : 'Copy'}
     >
       {copied ? (
@@ -230,6 +233,9 @@ function EsimDetailCard({ esim, plan }: { esim: OrderItemEsim; plan?: OrderItemP
         <span className='flex items-center gap-2'>
           <Icons.chevronRight className='size-4 shrink-0 transition-transform group-open:rotate-90' />
           <span className='font-mono text-xs font-medium'>{esim.iccid}</span>
+          {/* Selecting the number in a row that opens on click was awkward
+              (vande-0612 #005). */}
+          {esim.iccid && <CopyLinkButton value={esim.iccid} label='Copy ICCID' />}
         </span>
         {/* The eSIM list's status — "Đã gửi eSIM", "Đang dùng", "Hết hạn",
             "Đã hoàn tiền" — not the supplier's raw one (vande #024). */}
@@ -1424,6 +1430,17 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
                             )
                           }
                         />
+                        {/* Under the supplier's code, where it reads with it (vande-0612 #005). */}
+                        <InfoRow
+                          label='Slug gói eSIM'
+                          value={
+                            item.plan?.slug ? (
+                              <span className='font-mono text-xs'>{item.plan.slug}</span>
+                            ) : (
+                              '—'
+                            )
+                          }
+                        />
                         <InfoRow label='Số lượng' value={group.quantity} />
                         <InfoRow
                           label='Giá vốn VND'
@@ -1514,16 +1531,6 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
                             {hasCallOrSms(item.plan) && (
                               <InfoRow label='Phút gọi / SMS' value={callSmsSummary(item.plan)} />
                             )}
-                            <InfoRow
-                              label='Slug gói eSIM'
-                              value={
-                                item.plan?.slug ? (
-                                  <span className='font-mono text-xs'>{item.plan.slug}</span>
-                                ) : (
-                                  '—'
-                                )
-                              }
-                            />
                           </>
                         )}
                       </div>

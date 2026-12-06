@@ -1,12 +1,16 @@
-/** esim.vn wordmark placed in the middle of the QR codes the CMS renders. */
-export const BRAND_QR_LOGO_SRC =
-  'https://res.cloudinary.com/drozbviwb/image/upload/v1780067058/logo_esimvn_zycejk.png';
+/**
+ * The orange esim.vn logo placed in the middle of the QR codes the CMS renders
+ * — the same file the eSIM emails use (backend src/assets/logo_esimvn.png,
+ * vande-0411 #070), served from this app (vande-0612 #005). The old wordmark
+ * on Cloudinary was still drawn here.
+ */
+export const BRAND_QR_LOGO_SRC = '/brand/esimvn-qr-logo.png';
 
 /**
- * The logo file is 700×144 — a WIDE wordmark, not a square mark. Forcing it
- * into a square box squashes it and it reads as a broken image.
+ * The logo file is 651×134 — a WIDE logo, not a square mark. Forcing it into a
+ * square box squashes it and it reads as a broken image.
  */
-const LOGO_ASPECT = 144 / 700;
+const LOGO_ASPECT = 134 / 651;
 
 /** Share of the QR width the wordmark may take. */
 const LOGO_WIDTH_RATIO = 0.58;
