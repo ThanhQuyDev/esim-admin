@@ -94,6 +94,8 @@ export async function submitBulkOrder(data: {
   /** Seconds between two eSIMs, random in the range (vande-1411 #003). */
   pacingMinSec?: number;
   pacingMaxSec?: number;
+  /** One voucher for every order of the upload (vande-0612 #004). */
+  couponCode?: string;
   rows: { slug: string; quantity: number; days?: number; email?: string | null }[];
 }): Promise<BulkOrderResult> {
   return apiClient<BulkOrderResult>('/admin/orders/bulk', {

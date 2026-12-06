@@ -442,6 +442,8 @@ export type SubmitManualOrderPayload = {
   /** Seconds between two eSIMs from the second kind on (vande-1411 #003). */
   pacingMinSec?: number;
   pacingMaxSec?: number;
+  /** A voucher the customer is owed (vande-0612 #004). */
+  couponCode?: string;
 };
 
 /** An order file read for "Đặt đơn hộ khách", each row with its plan (doitac-1410 #084). */

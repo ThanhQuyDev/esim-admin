@@ -18,6 +18,7 @@ import {
   type ManualOrderLine
 } from './manual-order-lines';
 import { ManualOrderFileImport } from './manual-order-file-import';
+import { OrderVoucherSelect } from './order-voucher-select';
 import {
   PACING_EMAIL_DEFAULT,
   PacingRangeField,
@@ -38,6 +39,7 @@ export function SubmitManualOrderDialog({ open, onOpenChange }: SubmitManualOrde
   // From the second kind of eSIM on, each eSIM is asked for on its own
   // (vande-1411 #003).
   const [pacing, setPacing] = useState<PacingText>({ min: '', max: '' });
+  const [couponCode, setCouponCode] = useState('');
   const paced = lines.length >= 2;
   const esimCount = lines.reduce((sum, line) => sum + Math.max(0, Number(line.quantity) || 0), 0);
 
@@ -90,7 +92,8 @@ export function SubmitManualOrderDialog({ open, onOpenChange }: SubmitManualOrde
           quantity: Number(line.quantity),
           ...(manualLineDays(line) ? { periodNum: manualLineDays(line) } : {})
         })),
-        ...(lines.length >= 2 ? pacingPayload(pacing) : {})
+        ...(lines.length >= 2 ? pacingPayload(pacing) : {}),
+        ...(couponCode ? { couponCode } : {})
       };
       await mutation.mutateAsync(payload);
     }
@@ -102,6 +105,7 @@ export function SubmitManualOrderDialog({ open, onOpenChange }: SubmitManualOrde
       setLines([emptyManualOrderLine()]);
       setTriedSubmit(false);
       setPacing({ min: '', max: '' });
+      setCouponCode('');
     }
   }, [open, form]);
 
@@ -164,6 +168,7 @@ export function SubmitManualOrderDialog({ open, onOpenChange }: SubmitManualOrde
           <ManualOrderFileImport lines={lines} onChange={setLines} />
           {/* One row per kind of eSIM, each with its filters and quantity (#031). */}
           <ManualOrderLines lines={lines} onChange={setLines} showErrors={triedSubmit} />
+          <OrderVoucherSelect id='manual-voucher' value={couponCode} onChange={setCouponCode} />
           {paced && (
             <PacingRangeField
               id='manual-pacing'

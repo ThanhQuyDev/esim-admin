@@ -39,6 +39,7 @@ import {
   provisionEtaText,
   type PacingText
 } from './pacing-range-field';
+import { OrderVoucherSelect } from './order-voucher-select';
 
 export function BulkOrderDialog({
   open,
@@ -51,6 +52,7 @@ export function BulkOrderDialog({
   const [mode, setMode] = useState<'email' | 'file'>('email');
   // Seconds between two eSIMs, random in the range (vande-1411 #003).
   const [pacing, setPacing] = useState<PacingText>({ min: '', max: '' });
+  const [couponCode, setCouponCode] = useState('');
   const [preview, setPreview] = useState<ManualOrderFilePreview | null>(null);
   const [result, setResult] = useState<BulkOrderResult | null>(null);
 
@@ -80,6 +82,7 @@ export function BulkOrderDialog({
       submitBulkOrder({
         mode,
         ...pacingPayload(pacing),
+        ...(couponCode ? { couponCode } : {}),
         rows: lines.map((l) => ({
           slug: l.slug,
           quantity: l.quantity,
@@ -199,6 +202,17 @@ export function BulkOrderDialog({
               fallback={mode === 'email' ? PACING_EMAIL_DEFAULT : PACING_FILE_DEFAULT}
               esimCount={esimCount}
               emails={mode === 'email'}
+            />
+
+            <OrderVoucherSelect
+              id='bulk-voucher'
+              value={couponCode}
+              onChange={setCouponCode}
+              hint={
+                mode === 'email'
+                  ? 'Áp dụng cho từng đơn (mỗi email một đơn); mã phải còn đủ lượt cho mọi đơn. Hệ thống kiểm tra lại như khi khách tự áp mã.'
+                  : 'Áp dụng cho cả đơn. Hệ thống kiểm tra lại hạn, lượt dùng và giá trị đơn tối thiểu.'
+              }
             />
 
             <div className='flex flex-wrap items-center gap-2 rounded-lg border border-dashed p-3'>
