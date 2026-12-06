@@ -1,5 +1,6 @@
 'use client';
 
+import { groupOrderItems } from '../utils/group-order-items';
 import { UserEmail, UserPhone } from '@/features/chat/components/user-contact';
 
 import { useEsimArrivalWatch } from '@/lib/use-esim-arrival-watch';
@@ -1302,229 +1303,247 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
       {order.bulkMode !== 'file' && order.items && order.items.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Sản phẩm ({order.items.length})</CardTitle>
+            <CardTitle>Sản phẩm ({groupOrderItems(order.items).length})</CardTitle>
           </CardHeader>
           <CardContent className='space-y-6'>
-            {order.items.map((item) => (
-              <div key={item.id} className='space-y-4'>
-                <div className='rounded-lg border p-4'>
-                  <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
-                    <div className='flex flex-wrap items-center gap-2'>
-                      <h4 className='text-sm font-semibold' data-testid='order-item-name'>
-                        {withChosenDays(item.plan?.standardName, item.periodNum) ||
-                          planDisplayName(item.plan, `Plan #${item.planId}`, item.periodNum)}
-                      </h4>
-                      {/* Kind of plan, in a thin frame beside the name (vande #024). */}
-                      {planTypeLabel(item.plan?.type) && (
-                        <span
-                          className='text-muted-foreground rounded border px-1.5 py-0.5 text-xs'
-                          data-testid='order-item-type'
-                        >
-                          {planTypeLabel(item.plan?.type)}
-                        </span>
-                      )}
+            {/* Lines of the same plan, days and price are one product, their
+                quantities and eSIMs added up (vande-0612 #003). */}
+            {groupOrderItems(order.items).map((group) => {
+              const item = group.head;
+              const groupEsims = group.items.flatMap((line) => line.esims ?? []);
+              const statuses = Array.from(new Set(group.items.map((line) => String(line.status))));
+              return (
+                <div key={group.key} className='space-y-4'>
+                  <div className='rounded-lg border p-4'>
+                    <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
+                      <div className='flex flex-wrap items-center gap-2'>
+                        <h4 className='text-sm font-semibold' data-testid='order-item-name'>
+                          {withChosenDays(item.plan?.standardName, item.periodNum) ||
+                            planDisplayName(item.plan, `Plan #${item.planId}`, item.periodNum)}
+                        </h4>
+                        {/* Kind of plan, in a thin frame beside the name (vande #024). */}
+                        {planTypeLabel(item.plan?.type) && (
+                          <span
+                            className='text-muted-foreground rounded border px-1.5 py-0.5 text-xs'
+                            data-testid='order-item-type'
+                          >
+                            {planTypeLabel(item.plan?.type)}
+                          </span>
+                        )}
+                      </div>
+                      <span className='flex flex-wrap gap-1'>
+                        {statuses.map((st) => (
+                          <Badge
+                            key={st}
+                            variant={
+                              st === 'completed'
+                                ? 'default'
+                                : st === 'cancelled'
+                                  ? 'destructive'
+                                  : 'outline'
+                            }
+                          >
+                            {st}
+                          </Badge>
+                        ))}
+                      </span>
                     </div>
-                    <Badge
-                      variant={
-                        item.status === 'completed'
-                          ? 'default'
-                          : item.status === 'cancelled'
-                            ? 'destructive'
-                            : 'outline'
-                      }
-                    >
-                      {item.status}
-                    </Badge>
-                  </div>
-                  {/* The supplier refused this line (vande #003): paid, no eSIM. */}
-                  {item.provisioning?.lastError && (
-                    <div
-                      className='border-destructive/40 bg-destructive/5 text-destructive mb-3 space-y-1 rounded-md border p-3 text-sm'
-                      data-testid={`provision-error-${item.id}`}
-                    >
-                      <p className='font-semibold'>
-                        Nhà cung cấp chưa nhận đơn — đã thử {item.provisioning.attempts} lần
-                      </p>
-                      <p className='break-words'>Lỗi: {item.provisioning.lastError}</p>
-                      <p className='text-muted-foreground'>
-                        Lần thử gần nhất: {formatDate(item.provisioning.lastAttemptAt)}.{' '}
-                        {['failed', 'refunded', 'cancelled'].includes(String(item.status))
-                          ? 'Sản phẩm này đã hoàn tiền hoặc đã huỷ — hệ thống không gọi lại nữa.'
-                          : item.provisioning.nextAutoRetryAt
-                            ? `Hệ thống tự gọi lại lúc ${formatDate(item.provisioning.nextAutoRetryAt)}.`
-                            : retryStopText(item.provisioning.stopReason)}
-                      </p>
-                      {/* Ask for this eSIM now, without waiting for the job
+                    {/* The supplier refused this line (vande #003): paid, no eSIM. */}
+                    {group.items.map(
+                      (item) =>
+                        item.provisioning?.lastError && (
+                          <div
+                            key={item.id}
+                            className='border-destructive/40 bg-destructive/5 text-destructive mb-3 space-y-1 rounded-md border p-3 text-sm'
+                            data-testid={`provision-error-${item.id}`}
+                          >
+                            <p className='font-semibold'>
+                              Nhà cung cấp chưa nhận đơn — đã thử {item.provisioning.attempts} lần
+                            </p>
+                            <p className='break-words'>Lỗi: {item.provisioning.lastError}</p>
+                            <p className='text-muted-foreground'>
+                              Lần thử gần nhất: {formatDate(item.provisioning.lastAttemptAt)}.{' '}
+                              {['failed', 'refunded', 'cancelled'].includes(String(item.status))
+                                ? 'Sản phẩm này đã hoàn tiền hoặc đã huỷ — hệ thống không gọi lại nữa.'
+                                : item.provisioning.nextAutoRetryAt
+                                  ? `Hệ thống tự gọi lại lúc ${formatDate(item.provisioning.nextAutoRetryAt)}.`
+                                  : retryStopText(item.provisioning.stopReason)}
+                            </p>
+                            {/* Ask for this eSIM now, without waiting for the job
                           (vande-1411 #001). The server still refuses a line
                           that has an eSIM or that the supplier took. */}
-                      {order.status === 'paid' &&
-                        !item.orderRequestId &&
-                        !['failed', 'refunded', 'cancelled'].includes(String(item.status)) &&
-                        !(item.esims?.length > 0) && (
-                          <Button
-                            type='button'
-                            size='sm'
-                            variant='outline'
-                            className='mt-1'
-                            disabled={retryMutation.isPending}
-                            onClick={() =>
-                              retryMutation.mutate({ orderId: order.id, itemIds: [item.id] })
-                            }
-                            data-testid={`provision-retry-${item.id}`}
-                          >
-                            {retryMutation.isPending &&
-                            retryMutation.variables?.itemIds?.length === 1 &&
-                            retryMutation.variables.itemIds[0] === item.id ? (
-                              <Icons.spinner className='mr-2 h-4 w-4 animate-spin' />
-                            ) : (
-                              <Icons.send className='mr-2 h-4 w-4' />
-                            )}
-                            Gọi lại API
-                          </Button>
-                        )}
-                    </div>
-                  )}
-                  {/* Product left, supplier and offer right (vande #024). The
+                            {order.status === 'paid' &&
+                              !item.orderRequestId &&
+                              !['failed', 'refunded', 'cancelled'].includes(String(item.status)) &&
+                              !(item.esims?.length > 0) && (
+                                <Button
+                                  type='button'
+                                  size='sm'
+                                  variant='outline'
+                                  className='mt-1'
+                                  disabled={retryMutation.isPending}
+                                  onClick={() =>
+                                    retryMutation.mutate({ orderId: order.id, itemIds: [item.id] })
+                                  }
+                                  data-testid={`provision-retry-${item.id}`}
+                                >
+                                  {retryMutation.isPending &&
+                                  retryMutation.variables?.itemIds?.length === 1 &&
+                                  retryMutation.variables.itemIds[0] === item.id ? (
+                                    <Icons.spinner className='mr-2 h-4 w-4 animate-spin' />
+                                  ) : (
+                                    <Icons.send className='mr-2 h-4 w-4' />
+                                  )}
+                                  Gọi lại API
+                                </Button>
+                              )}
+                          </div>
+                        )
+                    )}
+                    {/* Product left, supplier and offer right (vande #024). The
                       dollar price is the line's, quantity included — it used to
                       show the unit price beside a line total in đồng. */}
-                  <div className='grid gap-3 md:grid-cols-2'>
-                    <div className='space-y-2' data-testid='order-item-left'>
-                      <InfoRow
-                        label='Tên gói cước'
-                        value={
-                          withChosenDays(item.plan?.standardName, item.periodNum) ||
-                          planDisplayName(item.plan, `Plan #${item.planId}`, item.periodNum)
-                        }
-                      />
-                      {/* Under the plan's name; the slug closes the other column so
+                    <div className='grid gap-3 md:grid-cols-2'>
+                      <div className='space-y-2' data-testid='order-item-left'>
+                        <InfoRow
+                          label='Tên gói cước'
+                          value={
+                            withChosenDays(item.plan?.standardName, item.periodNum) ||
+                            planDisplayName(item.plan, `Plan #${item.planId}`, item.periodNum)
+                          }
+                        />
+                        {/* Under the plan's name; the slug closes the other column so
                           the two stay level (vande-0411 #049). */}
-                      <InfoRow
-                        label='Mã gói NCC'
-                        value={
-                          item.plan?.providerPlanId ? (
-                            <span className='font-mono text-xs'>{item.plan.providerPlanId}</span>
-                          ) : (
-                            '—'
-                          )
-                        }
-                      />
-                      <InfoRow label='Số lượng' value={item.quantity} />
-                      <InfoRow
-                        label='Giá vốn VND'
-                        value={formatCurrency(item.vndCostPrice, 'VND')}
-                      />
-                      <InfoRow label='Giá bán VND' value={formatCurrency(item.vndPrice, 'VND')} />
-                      <InfoRow
-                        label='Giá bán $'
-                        value={
-                          <span data-testid='order-item-usd'>
-                            {formatCurrency(
-                              Math.round(Number(item.price) * Number(item.quantity || 1) * 100) /
-                                100,
-                              item.currency
-                            )}
-                            {Number(item.quantity) > 1 && (
-                              <span className='text-muted-foreground'>
-                                {' '}
-                                ({formatCurrency(Number(item.price), item.currency)} ×{' '}
-                                {item.quantity})
-                              </span>
-                            )}
-                          </span>
-                        }
-                      />
-                    </div>
-                    <div className='space-y-2' data-testid='order-item-right'>
-                      {item.plan && (
-                        <>
-                          <InfoRow label='Nhà cung cấp' value={providerLabel(item.plan.provider)} />
-                          <InfoRow
-                            label='Điểm đến'
-                            value={
-                              item.plan.locationInfo ? (
-                                <div className='flex items-center gap-2'>
-                                  {item.plan.locationInfo.thumbnailUrl && (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={item.plan.locationInfo.thumbnailUrl}
-                                      alt={item.plan.locationInfo.slug}
-                                      className='h-5 w-5 rounded object-cover'
-                                    />
-                                  )}
-                                  <span>
-                                    {item.plan.locationInfo.titleVi ??
-                                      item.plan.locationInfo.title ??
-                                      item.plan.locationInfo.slug}
-                                  </span>
-                                </div>
-                              ) : (
-                                formatCountry(item.plan.countryCode)
-                              )
-                            }
-                          />
-                          {/* A day pass is sold for the days the customer picked;
+                        <InfoRow
+                          label='Mã gói NCC'
+                          value={
+                            item.plan?.providerPlanId ? (
+                              <span className='font-mono text-xs'>{item.plan.providerPlanId}</span>
+                            ) : (
+                              '—'
+                            )
+                          }
+                        />
+                        <InfoRow label='Số lượng' value={group.quantity} />
+                        <InfoRow
+                          label='Giá vốn VND'
+                          value={formatCurrency(item.vndCostPrice, 'VND')}
+                        />
+                        <InfoRow label='Giá bán VND' value={formatCurrency(item.vndPrice, 'VND')} />
+                        <InfoRow
+                          label='Giá bán $'
+                          value={
+                            <span data-testid='order-item-usd'>
+                              {formatCurrency(
+                                Math.round(Number(item.price) * group.quantity * 100) / 100,
+                                item.currency
+                              )}
+                              {group.quantity > 1 && (
+                                <span className='text-muted-foreground'>
+                                  {' '}
+                                  ({formatCurrency(Number(item.price), item.currency)} ×{' '}
+                                  {group.quantity})
+                                </span>
+                              )}
+                            </span>
+                          }
+                        />
+                      </div>
+                      <div className='space-y-2' data-testid='order-item-right'>
+                        {item.plan && (
+                          <>
+                            <InfoRow
+                              label='Nhà cung cấp'
+                              value={providerLabel(item.plan.provider)}
+                            />
+                            <InfoRow
+                              label='Điểm đến'
+                              value={
+                                item.plan.locationInfo ? (
+                                  <div className='flex items-center gap-2'>
+                                    {item.plan.locationInfo.thumbnailUrl && (
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      <img
+                                        src={item.plan.locationInfo.thumbnailUrl}
+                                        alt={item.plan.locationInfo.slug}
+                                        className='h-5 w-5 rounded object-cover'
+                                      />
+                                    )}
+                                    <span>
+                                      {item.plan.locationInfo.titleVi ??
+                                        item.plan.locationInfo.title ??
+                                        item.plan.locationInfo.slug}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  formatCountry(item.plan.countryCode)
+                                )
+                              }
+                            />
+                            {/* A day pass is sold for the days the customer picked;
                               the plan itself says 1 day (vande #006). */}
-                          <InfoRow
-                            label='Thời hạn'
-                            value={
-                              item.periodNum && item.periodNum > 0
-                                ? `${item.periodNum} ngày (khách chọn)`
-                                : `${item.plan.durationDays} ngày`
-                            }
-                          />
-                          <InfoRow
-                            label='Dung lượng'
-                            value={
-                              <span data-testid='order-item-data'>
-                                {item.plan.dataMb > 0
-                                  ? `${formatDataSize(item.plan.dataMb)}${
-                                      isDailyPlanType(item.plan.type) ? '/ngày' : ''
-                                    }`
-                                  : item.plan.fupSpeed
-                                    ? `Không giới hạn ${item.plan.fupSpeed}`
-                                    : 'Không giới hạn'}
-                              </span>
-                            }
-                          />
-                          <InfoRow label='Throttling' value={item.plan.fupSpeed || '—'} />
-                          <InfoRow
-                            label={VALIDITY_START_TITLE}
-                            value={validityStartLabel(item.plan)}
-                          />
-                          {/* Allowance on the product line too, so it is visible
+                            <InfoRow
+                              label='Thời hạn'
+                              value={
+                                item.periodNum && item.periodNum > 0
+                                  ? `${item.periodNum} ngày (khách chọn)`
+                                  : `${item.plan.durationDays} ngày`
+                              }
+                            />
+                            <InfoRow
+                              label='Dung lượng'
+                              value={
+                                <span data-testid='order-item-data'>
+                                  {item.plan.dataMb > 0
+                                    ? `${formatDataSize(item.plan.dataMb)}${
+                                        isDailyPlanType(item.plan.type) ? '/ngày' : ''
+                                      }`
+                                    : item.plan.fupSpeed
+                                      ? `Không giới hạn ${item.plan.fupSpeed}`
+                                      : 'Không giới hạn'}
+                                </span>
+                              }
+                            />
+                            <InfoRow label='Throttling' value={item.plan.fupSpeed || '—'} />
+                            <InfoRow
+                              label={VALIDITY_START_TITLE}
+                              value={validityStartLabel(item.plan)}
+                            />
+                            {/* Allowance on the product line too, so it is visible
                               without opening the eSIM cards below (#013). */}
-                          {hasCallOrSms(item.plan) && (
-                            <InfoRow label='Phút gọi / SMS' value={callSmsSummary(item.plan)} />
-                          )}
-                          <InfoRow
-                            label='Slug gói eSIM'
-                            value={
-                              item.plan?.slug ? (
-                                <span className='font-mono text-xs'>{item.plan.slug}</span>
-                              ) : (
-                                '—'
-                              )
-                            }
-                          />
-                        </>
-                      )}
+                            {hasCallOrSms(item.plan) && (
+                              <InfoRow label='Phút gọi / SMS' value={callSmsSummary(item.plan)} />
+                            )}
+                            <InfoRow
+                              label='Slug gói eSIM'
+                              value={
+                                item.plan?.slug ? (
+                                  <span className='font-mono text-xs'>{item.plan.slug}</span>
+                                ) : (
+                                  '—'
+                                )
+                              }
+                            />
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* eSIMs for this item */}
-                  {item.esims && item.esims.length > 0 && (
-                    <div className='mt-4 space-y-3'>
-                      <h5 className='text-muted-foreground text-xs font-semibold uppercase'>
-                        eSIM ({item.esims.length})
-                      </h5>
-                      {item.esims.map((esim) => (
-                        <EsimDetailCard key={esim.id} esim={esim} plan={item.plan} />
-                      ))}
-                    </div>
-                  )}
+                    {/* eSIMs for this item */}
+                    {groupEsims.length > 0 && (
+                      <div className='mt-4 space-y-3'>
+                        <h5 className='text-muted-foreground text-xs font-semibold uppercase'>
+                          eSIM ({groupEsims.length})
+                        </h5>
+                        {groupEsims.map((esim) => (
+                          <EsimDetailCard key={esim.id} esim={esim} plan={item.plan} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
       )}
