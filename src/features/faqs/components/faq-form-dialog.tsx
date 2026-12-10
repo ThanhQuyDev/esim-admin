@@ -3,12 +3,13 @@
 import { useRef, useState } from 'react';
 import { useStore } from '@tanstack/react-form';
 import { SimilarItemsHint } from '@/components/similar-items-hint';
-import { getFaqs } from '../api/service';
+import { useSimilarFaqs } from './use-similar-faqs';
+import { FaqUrlListField, faqUrlRows, faqUrlsToSave } from './faq-url-list';
 import { useAppForm, useFormFields } from '@/components/ui/tanstack-form';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { createFaqMutation, updateFaqMutation } from '../api/mutations';
 import type { Faq, CreateFaqPayload, UpdateFaqPayload } from '../api/types';
 import { toast } from 'sonner';
@@ -40,6 +41,8 @@ function CreateDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const answerRef = useRef('');
+  // Several pages per question (vande-0612 #040).
+  const [urlRows, setUrlRows] = useState<string[]>(['']);
 
   const mutation = useMutation({
     ...createFaqMutation,
@@ -48,6 +51,7 @@ function CreateDialog({
       onOpenChange(false);
       form.reset();
       answerRef.current = '';
+      setUrlRows(['']);
     },
     onError: (e) => toast.error(e.message || 'Thao tác thất bại')
   });
@@ -69,7 +73,7 @@ function CreateDialog({
         language: value.language,
         sortOrder: value.sortOrder ? Number(value.sortOrder) : 0,
         isActive: value.isActive ?? true,
-        url: value.url || undefined
+        urls: faqUrlsToSave(urlRows)
       };
       await mutation.mutateAsync(payload);
     }
@@ -79,26 +83,7 @@ function CreateDialog({
 
   // Questions already on the system, to warn about a near-copy (vande #084).
   const question = useStore(form.store, (s) => s.values.question ?? '');
-  const { data: existing = [] } = useQuery({
-    queryKey: ['faqs', 'all-for-similar'],
-    queryFn: async () => {
-      const all = [];
-      for (let page = 1; page <= 20; page++) {
-        const res = await getFaqs({ page, limit: 100 });
-        all.push(...res.data);
-        if (!res.hasNextPage) break;
-      }
-      return all.map((f) => ({
-        id: f.id,
-        title: f.question,
-        body: f.answer,
-        language: f.language,
-        isActive: f.isActive
-      }));
-    },
-    enabled: open,
-    staleTime: 60_000
-  });
+  const { data: existing = [] } = useSimilarFaqs(open);
 
   return (
     <FormDialog
@@ -143,7 +128,7 @@ function CreateDialog({
             <FormSelectField name='language' label='Ngôn ngữ' required options={LANG_OPTIONS} />
             <FormTextField name='sortOrder' label='Thứ tự' placeholder='0' />
           </div>
-          <FormTextField name='url' label='URL liên kết' placeholder='/esim-for-japan' />
+          <FaqUrlListField value={urlRows} onChange={setUrlRows} />
           <FormSwitchField name='isActive' label='Hoạt động' />
         </form.Form>
       </form.AppForm>
@@ -161,6 +146,7 @@ function EditDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const answerRef = useRef(faq.answer ?? '');
+  const [urlRows, setUrlRows] = useState<string[]>(() => faqUrlRows(faq));
 
   const mutation = useMutation({
     ...updateFaqMutation,
@@ -188,7 +174,7 @@ function EditDialog({
         language: value.language,
         sortOrder: value.sortOrder ? Number(value.sortOrder) : undefined,
         isActive: value.isActive,
-        url: value.url || undefined
+        urls: faqUrlsToSave(urlRows)
       };
       await mutation.mutateAsync({ id: faq.id, values: payload });
     }
@@ -232,7 +218,7 @@ function EditDialog({
             <FormSelectField name='language' label='Ngôn ngữ' required options={LANG_OPTIONS} />
             <FormTextField name='sortOrder' label='Thứ tự' placeholder='0' />
           </div>
-          <FormTextField name='url' label='URL liên kết' placeholder='/esim-for-japan' />
+          <FaqUrlListField value={urlRows} onChange={setUrlRows} />
           <FormSwitchField name='isActive' label='Hoạt động' />
         </form.Form>
       </form.AppForm>

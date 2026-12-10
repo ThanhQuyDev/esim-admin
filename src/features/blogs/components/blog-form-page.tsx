@@ -22,6 +22,7 @@ import { authMeQueryOptions } from '@/features/auth/api/queries';
 import { ROLE_ADMIN } from '@/config/role-access';
 import { blogAuthorProfilesQueryOptions } from '../api/queries';
 import type { Faq } from '@/features/faqs/api/types';
+import { FaqQuickCreate } from '@/features/faqs/components/faq-quick-create';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -224,6 +225,13 @@ function MiniTagSelector({
 
 interface BlogFormPageProps {
   blog?: Blog;
+}
+
+/** The post's page on the storefront: /blog/<slug>, /en/blog/<slug> (vande-0612 #040). */
+function postPageUrl(language: string | undefined, slug: string): string {
+  const clean = slug.replace(/^\/+|\/+$/g, '');
+  if (!clean) return '';
+  return `${language === 'en' ? '/en' : ''}/blog/${clean}`;
 }
 
 /** "Du lịch Nhật Bản" → "du-lich-nhat-ban", for a post saved with no slug. */
@@ -630,11 +638,35 @@ export function BlogFormPage({ blog }: BlogFormPageProps) {
                   enabledField.state.value ? (
                     <form.AppField name='faqIds'>
                       {(faqIdsField) => (
-                        <FaqSelector
-                          faqs={faqs}
-                          selectedIds={faqIdsField.state.value ?? []}
-                          onChange={(next) => faqIdsField.handleChange(next)}
-                        />
+                        <div className='space-y-4'>
+                          <FaqSelector
+                            faqs={faqs}
+                            selectedIds={faqIdsField.state.value ?? []}
+                            onChange={(next) => faqIdsField.handleChange(next)}
+                          />
+                          {/* Write a new question right here (vande-0612 #040). */}
+                          <form.Subscribe
+                            selector={(state) =>
+                              [
+                                state.values.language,
+                                state.values.slug,
+                                state.values.title
+                              ] as const
+                            }
+                          >
+                            {([language, slug, title]) => (
+                              <FaqQuickCreate
+                                postUrl={postPageUrl(language, slug || slugFromTitle(title ?? ''))}
+                                defaultLanguage={language === 'vi' ? 'vi' : 'en'}
+                                onCreated={(id) => {
+                                  const current = faqIdsField.state.value ?? [];
+                                  if (!current.includes(id))
+                                    faqIdsField.handleChange([...current, id]);
+                                }}
+                              />
+                            )}
+                          </form.Subscribe>
+                        </div>
                       )}
                     </form.AppField>
                   ) : null

@@ -81,12 +81,25 @@ export const columns: ColumnDef<Faq>[] = [
     id: 'pageUrl',
     accessorKey: 'url',
     header: 'URL',
-    cell: ({ row }) =>
-      row.original.url ? (
-        <span className='text-muted-foreground text-sm'>{row.original.url}</span>
+    // Every page the question shows on, one per line (vande-0612 #040).
+    cell: ({ row }) => {
+      const urls = row.original.urls?.length
+        ? row.original.urls
+        : row.original.url
+          ? [row.original.url]
+          : [];
+      return urls.length ? (
+        <div className='flex flex-col gap-0.5'>
+          {urls.map((url) => (
+            <span key={url} className='text-muted-foreground text-sm'>
+              {url}
+            </span>
+          ))}
+        </div>
       ) : (
         <span className='text-muted-foreground/50 text-sm'>—</span>
-      ),
+      );
+    },
     meta: {
       label: 'Trang',
       placeholder: 'Lọc theo trang (vd: /home, destination)...',
