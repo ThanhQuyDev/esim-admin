@@ -5,6 +5,7 @@ import { DataTableColumnHeader } from '@/components/ui/table/data-table-column-h
 import type { TopBar } from '../../api/types';
 import { Column, ColumnDef } from '@tanstack/react-table';
 import { CellAction } from './cell-action';
+import { TopBarStatusSwitch } from './status-switch';
 import { getFilePreviewUrl } from '@/features/landing-page/utils/file-preview';
 
 export const columns: ColumnDef<TopBar>[] = [
@@ -30,7 +31,12 @@ export const columns: ColumnDef<TopBar>[] = [
     header: ({ column }: { column: Column<TopBar, unknown> }) => (
       <DataTableColumnHeader column={column} title='Title' />
     ),
-    cell: ({ row }) => <div className='font-medium'>{row.original.title}</div>,
+    // Wraps, so a long title leaves room for the status (vande-0612 #024).
+    cell: ({ row }) => (
+      <div className='max-w-md min-w-[16rem] font-medium whitespace-normal'>
+        {row.original.title}
+      </div>
+    ),
     meta: { label: 'Title', variant: 'text' as const }
   },
   { id: 'buttonContent', accessorKey: 'buttonContent', header: 'Button content' },
@@ -54,6 +60,13 @@ export const columns: ColumnDef<TopBar>[] = [
         {row.original.url}
       </a>
     )
+  },
+  {
+    id: 'isActive',
+    accessorKey: 'isActive',
+    header: 'Trạng thái',
+    cell: ({ row }) => <TopBarStatusSwitch data={row.original} />,
+    enableSorting: false
   },
   {
     id: 'createdAt',

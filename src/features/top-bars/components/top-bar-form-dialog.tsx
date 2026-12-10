@@ -101,7 +101,8 @@ function CreateDialog({
       title: '',
       buttonContent: '',
       language: 'en',
-      url: ''
+      url: '',
+      isActive: true
     } as TopBarFormValues,
     validators: { onSubmit: topBarSchema },
     onSubmit: async ({ value }) => {
@@ -124,13 +125,14 @@ function CreateDialog({
         title: value.title,
         buttonContent: value.buttonContent,
         language: value.language,
-        url: value.url
+        url: value.url,
+        isActive: value.isActive
       };
       await mutation.mutateAsync(payload);
     }
   });
 
-  const { FormTextField, FormSelectField } = useFormFields<TopBarFormValues>();
+  const { FormTextField, FormSelectField, FormSwitchField } = useFormFields<TopBarFormValues>();
 
   return (
     <FormDialog
@@ -173,6 +175,12 @@ function CreateDialog({
             placeholder='Chọn ngôn ngữ'
           />
           <FormTextField name='url' label='URL' placeholder='https://...' />
+          {/* Off hides the bar on the site without deleting it (vande-0612 #024). */}
+          <FormSwitchField
+            name='isActive'
+            label='Hoạt động'
+            description='Tắt để ẩn Top Bar khỏi website mà không phải xoá; bật lại khi cần.'
+          />
         </form.Form>
       </form.AppForm>
     </FormDialog>
@@ -207,7 +215,8 @@ function EditDialog({
       title: item.title,
       buttonContent: item.buttonContent,
       language: item.language,
-      url: item.url
+      url: item.url,
+      isActive: item.isActive ?? true
     } as TopBarFormValues,
     validators: { onSubmit: topBarSchema },
     onSubmit: async ({ value }) => {
@@ -230,13 +239,14 @@ function EditDialog({
         title: value.title,
         buttonContent: value.buttonContent,
         language: value.language,
-        url: value.url
+        url: value.url,
+        isActive: value.isActive
       };
       await mutation.mutateAsync({ id: item.id, values: payload });
     }
   });
 
-  const { FormTextField, FormSelectField } = useFormFields<TopBarFormValues>();
+  const { FormTextField, FormSelectField, FormSwitchField } = useFormFields<TopBarFormValues>();
 
   return (
     <FormDialog
@@ -278,6 +288,12 @@ function EditDialog({
             placeholder='Chọn ngôn ngữ'
           />
           <FormTextField name='url' label='URL' placeholder='https://...' />
+          {/* Off hides the bar on the site without deleting it (vande-0612 #024). */}
+          <FormSwitchField
+            name='isActive'
+            label='Hoạt động'
+            description='Tắt để ẩn Top Bar khỏi website mà không phải xoá; bật lại khi cần.'
+          />
         </form.Form>
       </form.AppForm>
     </FormDialog>

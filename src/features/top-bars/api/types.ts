@@ -7,6 +7,8 @@ export type TopBar = {
   buttonContent: string;
   language: string;
   url: string;
+  /** Shown on the site; off keeps it for later (vande-0612 #024). */
+  isActive?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -20,6 +22,7 @@ export type CreateTopBarPayload = {
   buttonContent: string;
   language: string;
   url: string;
+  isActive?: boolean;
 };
 
 export type UpdateTopBarPayload = Partial<CreateTopBarPayload>;
