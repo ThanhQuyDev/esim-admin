@@ -11,27 +11,24 @@ import { columns } from './columns';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { DateRangeFilter } from '@/components/date-range-filter';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 import { useDebouncedCallback } from '@/hooks/use-debounced-callback';
 import { INVOICE_FILTER_OPTIONS } from '../../utils/invoice-filter';
-import { DEFAULT_ORDER_STATUS } from '../../utils/order-filters';
 import { partnersQueryOptions } from '@/features/partners/api/queries';
-import { AffiliatePartnerFilter } from './affiliate-partner-filter';
-import { CLEAR_FILTER_VALUE, SelectClearItem } from '@/components/ui/table/select-clear-item';
+import { ValueFacetedFilter } from '@/components/ui/table/value-faceted-filter';
 import {
   CLEARED_ORDER_FILTERS,
   hasOrderFilters,
   useOrderListFilters
 } from './use-order-list-filters';
 
+const ORDER_STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'failed', label: 'Failed' },
+  { value: 'refunded', label: 'Refunded' }
+] as const;
+
 const ORDER_KIND_OPTIONS = [
-  { value: 'all', label: 'Loại đơn: Tất cả' },
   { value: 'esim', label: 'Đơn eSIM thường' },
   { value: 'affiliate', label: 'Đơn Affiliate' },
   { value: 'topup', label: 'Đơn Topup' }
@@ -85,7 +82,12 @@ function OrdersTableContent() {
 
   // Affiliate (KOL) partners for the partner filter (vande #023).
   const { data: affiliates } = useQuery(
-    partnersQueryOptions({ partnerType: 'kol', page: 1, limit: 500, sort: 'newest' })
+    partnersQueryOptions({
+      partnerType: 'kol',
+      page: 1,
+      limit: 500,
+      sort: 'newest'
+    })
   );
 
   const tableData = data?.data ?? [];
@@ -124,59 +126,50 @@ function OrdersTableContent() {
             data-testid='orders-search'
           />
         </div>
-        <Select
-          value={params.status}
-          onValueChange={(picked) => {
-            // "Clear filters" puts this filter back to all (vande-2011 #029).
-            const value = picked === CLEAR_FILTER_VALUE ? DEFAULT_ORDER_STATUS : picked;
+        {/* The filters look and work like the eSIM list's: a dashed button,
+            a list with check boxes and "Clear filters" at its bottom while
+            the filter is set (vande-0612 #049). "Clear filters" on the
+            status shows every status, the default being paid only. */}
+        <ValueFacetedFilter
+          title='Trạng thái'
+          options={ORDER_STATUS_OPTIONS}
+          value={params.status === 'all' ? null : params.status}
+          onChange={(value) =>
             startTransition(() => {
-              setParams({ status: value, page: 1 });
-            });
-          }}
-        >
-          <SelectTrigger className='w-40'>
-            <SelectValue placeholder='Trạng thái' />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>Tất cả</SelectItem>
-            <SelectItem value='pending'>Pending</SelectItem>
-            <SelectItem value='paid'>Paid</SelectItem>
-            <SelectItem value='failed'>Failed</SelectItem>
-            <SelectItem value='refunded'>Refunded</SelectItem>
-            <SelectClearItem show={params.status !== DEFAULT_ORDER_STATUS} />
-          </SelectContent>
-        </Select>
-        <Select
-          value={params.kind ?? 'all'}
-          onValueChange={(picked) => {
-            // "Clear filters" puts this filter back to all (vande-2011 #029).
-            const value = picked === CLEAR_FILTER_VALUE ? 'all' : picked;
+              setParams({ status: value ?? 'all', page: 1 });
+            })
+          }
+          testId='orders-status'
+        />
+        <ValueFacetedFilter
+          title='Loại đơn'
+          options={ORDER_KIND_OPTIONS}
+          value={params.kind ?? null}
+          onChange={(kind) =>
             startTransition(() => {
-              setParams({ kind: value === 'all' ? null : value, page: 1 });
-            });
-          }}
-        >
-          <SelectTrigger className='w-48' aria-label='Lọc theo loại đơn'>
-            <SelectValue placeholder='Loại đơn' />
-          </SelectTrigger>
-          <SelectContent>
-            {ORDER_KIND_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-            <SelectClearItem show={Boolean(params.kind)} />
-          </SelectContent>
-        </Select>
-        {/* One affiliate partner's orders (vande #023). */}
-        <AffiliatePartnerFilter
-          partners={affiliates?.data ?? []}
-          value={params.partner}
+              setParams({ kind, page: 1 });
+            })
+          }
+          testId='orders-kind'
+        />
+        {/* One affiliate partner's orders (vande #023), found by name, email
+            or id (vande-0411 #048). */}
+        <ValueFacetedFilter
+          title='Đối tác Affiliate'
+          searchPlaceholder='Tìm tên, email hoặc ID đối tác...'
+          options={(affiliates?.data ?? []).map((partner) => ({
+            value: String(partner.id),
+            label: `${partner.companyName || partner.contactName} (#${partner.id})`,
+            keywords: [partner.contactName, partner.contactEmail ?? '']
+          }))}
+          value={params.partner ?? null}
+          selectedLabel={params.partner ? `Đối tác #${params.partner}` : undefined}
           onChange={(partner) =>
             startTransition(() => {
               setParams({ partner, page: 1 });
             })
           }
+          testId='orders-affiliate'
         />
         {/* Created-date range (#017). Native date inputs: an admin types or picks,
             and the value goes straight into the URL as yyyy-mm-dd. */}
@@ -197,76 +190,41 @@ function OrdersTableContent() {
           }
           testId='orders-created'
         />
-        <Select
-          value={params.invoice ?? 'all'}
-          onValueChange={(picked) => {
-            // "Clear filters" puts this filter back to all (vande-2011 #029).
-            const value = picked === CLEAR_FILTER_VALUE ? 'all' : picked;
+        <ValueFacetedFilter
+          title='Hóa đơn'
+          options={INVOICE_FILTER_OPTIONS.filter((option) => option.value !== 'all')}
+          value={params.invoice ?? null}
+          onChange={(invoice) =>
             startTransition(() => {
-              setParams({ invoice: value === 'all' ? null : value, page: 1 });
-            });
-          }}
-        >
-          <SelectTrigger className='w-56' aria-label='Lọc theo hóa đơn'>
-            <SelectValue placeholder='Hóa đơn' />
-          </SelectTrigger>
-          <SelectContent>
-            {INVOICE_FILTER_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-            <SelectClearItem show={Boolean(params.invoice)} />
-          </SelectContent>
-        </Select>
+              setParams({ invoice, page: 1 });
+            })
+          }
+          testId='orders-invoice'
+        />
         {/* English checkouts, prices in $ (doitac-3010 #043). */}
-        <Select
-          value={params.usd === '1' ? 'usd' : 'all'}
-          onValueChange={(picked) => {
-            // "Clear filters" puts this filter back to all (vande-2011 #029).
-            const value = picked === CLEAR_FILTER_VALUE ? 'all' : picked;
+        <ValueFacetedFilter
+          title='Khách xem giá'
+          options={[{ value: 'usd', label: 'Giá $ (bản tiếng Anh)' }]}
+          value={params.usd === '1' ? 'usd' : null}
+          onChange={(value) =>
             startTransition(() => {
-              setParams({ usd: value === 'usd' ? '1' : null, page: 1 });
-            });
-          }}
-        >
-          <SelectTrigger
-            className='w-52'
-            aria-label='Lọc theo tiền tệ khách xem'
-            data-testid='orders-usd'
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>Khách xem giá: Tất cả</SelectItem>
-            <SelectItem value='usd'>Khách xem giá $ (bản tiếng Anh)</SelectItem>
-            <SelectClearItem show={params.usd === '1'} />
-          </SelectContent>
-        </Select>
+              setParams({ usd: value ? '1' : null, page: 1 });
+            })
+          }
+          testId='orders-usd'
+        />
         {/* Orders with eSIMs the supplier has not taken (vande-0411 #010). */}
-        <Select
-          value={params.esimError === '1' ? 'error' : 'all'}
-          onValueChange={(picked) => {
-            // "Clear filters" puts this filter back to all (vande-2011 #029).
-            const value = picked === CLEAR_FILTER_VALUE ? 'all' : picked;
+        <ValueFacetedFilter
+          title='eSIM'
+          options={[{ value: 'error', label: 'Đơn có eSIM lỗi' }]}
+          value={params.esimError === '1' ? 'error' : null}
+          onChange={(value) =>
             startTransition(() => {
-              setParams({ esimError: value === 'error' ? '1' : null, page: 1 });
-            });
-          }}
-        >
-          <SelectTrigger
-            className='w-44'
-            aria-label='Lọc đơn có eSIM lỗi'
-            data-testid='orders-esim-error'
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value='all'>eSIM: Tất cả</SelectItem>
-            <SelectItem value='error'>Đơn có eSIM lỗi</SelectItem>
-            <SelectClearItem show={params.esimError === '1'} />
-          </SelectContent>
-        </Select>
+              setParams({ esimError: value ? '1' : null, page: 1 });
+            })
+          }
+          testId='orders-esim-error'
+        />
         {/* "Clear filters" at the end of the row, as on the eSIM and plan
             lists (vande-1411 #044). */}
         {hasOrderFilters(params) && (
