@@ -255,6 +255,15 @@ export function ChatComposer({
             ref={textareaRef}
             value={draft}
             onChange={(e) => onDraftChange(e.target.value)}
+            onPaste={(e) => {
+              // A screenshot or copied picture pasted straight into the box
+              // becomes the attachment, as in Zalo (vande-0612 #036). Text
+              // pastes as text.
+              const file = Array.from(e.clipboardData?.files ?? [])[0];
+              if (!file || isUploading) return;
+              e.preventDefault();
+              void handleFilePicked(file);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Escape' && replyTo && onCancelReply) {
                 e.preventDefault();

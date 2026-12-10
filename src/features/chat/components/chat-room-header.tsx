@@ -6,23 +6,35 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useChatStore } from '../utils/store';
 
-function SoundToggleButton() {
-  const soundEnabled = useChatStore((s) => s.soundEnabled);
-  const toggleSound = useChatStore((s) => s.toggleSound);
+/**
+ * Silence one customer (vande-0612 #036): their messages stop ringing on this
+ * computer, everyone else's still ring.
+ */
+function SoundToggleButton({ roomId }: { roomId: number | null }) {
+  const muted = useChatStore((s) => roomId !== null && s.mutedRooms.includes(roomId));
+  const toggleRoomMute = useChatStore((s) => s.toggleRoomMute);
+  const label = muted ? 'Bật chuông cho khách này' : 'Tắt chuông cho khách này';
 
   return (
     <Button
       type='button'
       variant='ghost'
       size='icon'
-      onClick={toggleSound}
+      disabled={roomId === null}
+      onClick={() => roomId !== null && toggleRoomMute(roomId)}
       className={`border-border/40 bg-background/60 hover:bg-muted/60 focus-visible:ring-primary/40 focus-visible:ring-offset-background size-8 rounded-full border transition focus-visible:ring-2 focus-visible:ring-offset-2 sm:size-10 ${
-        soundEnabled ? 'text-primary' : 'text-muted-foreground'
+        muted ? 'text-muted-foreground' : 'text-primary'
       }`}
-      aria-label={soundEnabled ? 'Tắt âm thanh thông báo' : 'Bật âm thanh thông báo'}
-      title={soundEnabled ? 'Tắt âm thanh thông báo' : 'Bật âm thanh thông báo'}
+      aria-label={label}
+      aria-pressed={muted}
+      title={label}
+      data-testid='chat-room-mute'
     >
-      <Icons.notification className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
+      {muted ? (
+        <Icons.notificationOff className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
+      ) : (
+        <Icons.notification className='h-3.5 w-3.5 sm:h-4 sm:w-4' />
+      )}
     </Button>
   );
 }
@@ -112,7 +124,7 @@ export function ChatRoomHeader() {
       </div>
 
       <div className='flex items-center gap-1.5 sm:gap-2'>
-        <SoundToggleButton />
+        <SoundToggleButton roomId={selectedRoomId} />
         <DesktopNotifyToggleButton />
         <Button
           type='button'

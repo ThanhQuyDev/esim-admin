@@ -13,6 +13,11 @@ import { ReactionBar, ReactionPicker } from './chat-reactions';
 interface ChatMessageBubbleProps {
   message: ChatMessage;
   isOwn: boolean;
+  /**
+   * Sent / received / seen, on every staff reply — another admin needs it too,
+   * to see whether the customer read a colleague's answer (vande-0612 #036).
+   */
+  showStatus?: boolean;
   senderName: string;
   /** Display name for the author of a quoted message (#073). */
   quoteAuthorName?: string;
@@ -31,6 +36,7 @@ const BOT_SENDER_ID = 0;
 export function ChatMessageBubble({
   message,
   isOwn,
+  showStatus = isOwn,
   senderName,
   quoteAuthorName,
   onReply,
@@ -215,7 +221,7 @@ export function ChatMessageBubble({
           </span>
           {/* Said in words, as Zalo does, for the admin only (vande-1411 #035):
               a bare tick did not tell sent from received from seen. */}
-          {isOwn && <MessageStatus message={message} />}
+          {showStatus && <MessageStatus message={message} />}
         </div>
         {/* Reactions, one per person (vande-1411 #037). */}
         <ReactionBar reactions={message.reactions} viewerId={viewerId} onReact={onReact} />

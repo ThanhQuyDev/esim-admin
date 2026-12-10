@@ -12,6 +12,7 @@ import {
   IconArrowsMaximize,
   IconArrowsMinimize,
   IconBell,
+  IconBellOff,
   IconBlockquote,
   IconBold,
   IconBox,
@@ -215,6 +216,7 @@ export const Icons = {
   // Communication
   chat: IconMessage,
   notification: IconBell,
+  notificationOff: IconBellOff,
   phone: IconPhone,
   video: IconVideo,
   send: IconSend,

@@ -50,8 +50,11 @@ interface ChatState {
   isLoadingMessages: boolean;
   error: string | null;
 
-  // Sound notification
-  soundEnabled: boolean;
+  /**
+   * Conversations the admin silenced with the bell in the chat header
+   * (vande-0612 #036). Every other customer still rings, message by message.
+   */
+  mutedRooms: number[];
 
   /** Desktop (browser) notifications — the sound alone is easy to miss (#070). */
   desktopNotifyEnabled: boolean;
@@ -82,7 +85,7 @@ interface ChatState {
   setReplyTo: (message: ChatMessage | null) => void;
   clearError: () => void;
   fetchUserInfo: (userId: number) => void;
-  toggleSound: () => void;
+  toggleRoomMute: (roomId: number) => void;
   toggleDesktopNotify: () => void;
 
   // Internal
@@ -118,17 +121,19 @@ export async function requestDesktopPermission(): Promise<boolean> {
  * Skipped when the admin is already looking at that conversation — a
  * notification for the message on screen is noise.
  */
-function notifyDesktop(title: string, body: string): void {
+function notifyDesktop(roomId: number, title: string, body: string): void {
   if (typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
   try {
     const notification = new Notification(title, {
       body,
       icon: '/app/logo.png',
-      // One notification per conversation: a burst of messages replaces the
-      // previous card instead of stacking up.
-      tag: 'esim-chat'
-    });
+      // One card per conversation, but every message alerts again: with one
+      // shared tag and no renotify the browser swapped the card silently, so
+      // after the first few messages nothing rang (vande-0612 #036).
+      tag: `esim-chat-${roomId}`,
+      renotify: true
+    } as NotificationOptions);
     notification.onclick = () => {
       window.focus();
       window.location.href = '/dashboard/chat';
@@ -136,6 +141,38 @@ function notifyDesktop(title: string, body: string): void {
     };
   } catch {
     // Notifications unavailable — the badge in the sidebar still shows the count.
+  }
+}
+
+/** People whose details were asked for, answered or not yet (#036). */
+const requestedUsers = new Set<number>();
+
+const MUTED_ROOMS_KEY = 'chat_muted_rooms';
+
+function readMutedRooms(): number[] {
+  if (typeof window === 'undefined') return [];
+  // The old switch silenced every conversation at once; the bell is now per
+  // customer, so a stale "off" must not keep the whole chat quiet.
+  localStorage.removeItem('chat_sound_enabled');
+  try {
+    const stored = JSON.parse(localStorage.getItem(MUTED_ROOMS_KEY) ?? '[]');
+    return Array.isArray(stored) ? stored.filter((id) => Number.isInteger(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
+let chime: HTMLAudioElement | null = null;
+
+/** The new-message sound, restarted for each message rather than skipped. */
+function playChime(): void {
+  try {
+    chime ??= new Audio('/app/sound/notification.mp3');
+    chime.volume = 0.5;
+    chime.currentTime = 0;
+    void chime.play().catch(() => {});
+  } catch {
+    // Audio playback not available
   }
 }
 
@@ -154,11 +191,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
   replyTo: null,
   isLoadingMessages: false,
   error: null,
-  soundEnabled: (() => {
-    if (typeof window === 'undefined') return true;
-    const stored = localStorage.getItem('chat_sound_enabled');
-    return stored !== null ? stored === 'true' : true;
-  })(),
+  mutedRooms: readMutedRooms(),
   desktopNotifyEnabled: (() => {
     if (typeof window === 'undefined') return true;
     const stored = localStorage.getItem('chat_desktop_notify');
@@ -272,25 +305,19 @@ export const useChatStore = create<ChatState>()((set, get) => ({
       // A conversation we have not loaded yet: fetch the list so it shows.
       if (!room) socket.emit('getRooms');
 
-      // Play notification sound if enabled and message is from customer
-      if (state.soundEnabled && fromCustomer) {
-        try {
-          const audio = new Audio('/app/sound/notification.mp3');
-          audio.volume = 0.5;
-          audio.play().catch(() => {});
-        } catch {
-          // Audio playback not available
-        }
-      }
-
-      // A desktop notification too: the sound is easy to miss, and admins were
-      // not noticing waiting customers at all (#070). Not for the conversation
-      // already open on screen.
+      // Every customer message rings (vande-0612 #036) — except in the
+      // conversation the admin has open on screen, where they are reading it
+      // already, and in one they silenced with the header bell.
       const isViewing =
         msg.chatRoomId === state.selectedRoomId &&
         typeof document !== 'undefined' &&
         document.visibilityState === 'visible';
-      if (state.desktopNotifyEnabled && fromCustomer && !isViewing) {
+      const alert = fromCustomer && !isViewing && !state.mutedRooms.includes(msg.chatRoomId);
+      if (alert) playChime();
+
+      // A desktop notification too: the sound is easy to miss, and admins were
+      // not noticing waiting customers at all (#070).
+      if (state.desktopNotifyEnabled && alert) {
         const sender = state.userCache[msg.senderId];
         const fallbackName = isGuestId(msg.senderId)
           ? guestName(msg.chatRoomId)
@@ -301,6 +328,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
             fallbackName
           : fallbackName;
         notifyDesktop(
+          msg.chatRoomId,
           `Tin nhắn mới từ ${name}`,
           msg.message?.slice(0, 120) || 'Đã gửi một tệp đính kèm'
         );
@@ -551,6 +579,13 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     // Skip if already cached or if it's the current admin user; a visitor
     // (vande-2011 #023) and the bot have no account to look up.
     if (state.userCache[userId] || !(userId > 0)) return;
+    // Once per person: every room-list refresh (each new customer, each
+    // message from a room not listed yet) asked again for all the owners
+    // still loading — some 40 requests per person and a list redrawn after
+    // each, which froze the page long enough to miss messages and their
+    // chime (vande-0612 #036).
+    if (requestedUsers.has(userId)) return;
+    requestedUsers.add(userId);
 
     fetch(`/api/users/${userId}`)
       .then((res) => {
@@ -571,17 +606,20 @@ export const useChatStore = create<ChatState>()((set, get) => ({
         }));
       })
       .catch(() => {
-        // Silently fail — display will fall back to "User #id"
+        // Silently fail — display will fall back to "User #id" until the
+        // page is opened again; asking on every refresh is what froze it.
       });
   },
 
-  toggleSound: () =>
+  toggleRoomMute: (roomId: number) =>
     set((s) => {
-      const next = !s.soundEnabled;
+      const next = s.mutedRooms.includes(roomId)
+        ? s.mutedRooms.filter((id) => id !== roomId)
+        : [...s.mutedRooms, roomId];
       if (typeof window !== 'undefined') {
-        localStorage.setItem('chat_sound_enabled', String(next));
+        localStorage.setItem(MUTED_ROOMS_KEY, JSON.stringify(next));
       }
-      return { soundEnabled: next };
+      return { mutedRooms: next };
     }),
 
   toggleDesktopNotify: () =>

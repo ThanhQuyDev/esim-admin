@@ -11,6 +11,15 @@ import { ChatComposer } from './chat-composer';
 import { Spinner } from '@/components/ui/spinner';
 import type { ChatUploadResult } from '../api/upload';
 
+/** "Nguyễn Văn A", else the e-mail: how the team knows each other. */
+function personName(
+  user: { firstName?: string | null; lastName?: string | null; email?: string | null } | undefined
+): string | null {
+  if (!user) return null;
+  const full = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+  return full || user.email || null;
+}
+
 export function ChatArea() {
   const messages = useChatStore((s) => s.messages);
   const selectedRoomId = useChatStore((s) => s.selectedRoomId);
@@ -21,6 +30,7 @@ export function ChatArea() {
   const sendMessage = useChatStore((s) => s.sendMessage);
   const loadMoreMessages = useChatStore((s) => s.loadMoreMessages);
   const myUserId = useChatStore((s) => s.myUserId);
+  const roomOwnerId = useChatStore((s) => s.roomOwnerId);
   const react = useChatStore((s) => s.react);
   const userCache = useChatStore((s) => s.userCache);
   const replyTo = useChatStore((s) => s.replyTo);
@@ -57,7 +67,7 @@ export function ChatArea() {
     const lastMessage = messages[messages.length - 1];
     const senderInfo = userCache[lastMessage.senderId];
     const senderName = senderInfo
-      ? senderInfo.email
+      ? (personName(senderInfo) ?? '')
       : isGuestId(lastMessage.senderId)
         ? guestName(lastMessage.chatRoomId)
         : `Người dùng #${lastMessage.senderId}`;
@@ -78,7 +88,9 @@ export function ChatArea() {
       if (senderId === null) return 'Hệ thống';
       if (senderId === myUserId) return 'Bạn';
       if (isGuestId(senderId)) return guestName(selectedRoomId);
-      return userCache[senderId]?.email ?? `Người dùng #${senderId}`;
+      // A colleague's reply carries their name, not "Người dùng #1"
+      // (vande-0612 #036).
+      return personName(userCache[senderId]) ?? `Người dùng #${senderId}`;
     },
     [myUserId, userCache, selectedRoomId]
   );
@@ -169,6 +181,7 @@ export function ChatArea() {
                   key={msg.id}
                   message={msg}
                   isOwn={msg.senderId === myUserId}
+                  showStatus={!!msg.senderId && msg.senderId !== roomOwnerId}
                   senderName={senderLabel(msg.senderId)}
                   quoteAuthorName={msg.replyTo ? senderLabel(msg.replyTo.senderId) : undefined}
                   onReply={setReplyTo}
