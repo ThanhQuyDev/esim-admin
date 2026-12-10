@@ -19,6 +19,10 @@ const routeMapping: Record<string, BreadcrumbItem[]> = {
   '/dashboard/product': [
     { title: 'Dashboard', link: '/dashboard' },
     { title: 'Product', link: '/dashboard/product' }
+  ],
+  '/dashboard/local-destinations': [
+    { title: 'Dashboard', link: '/dashboard' },
+    { title: 'eSIM nội địa', link: '/dashboard/local-destinations' }
   ]
   // Add more custom mappings as needed
 };

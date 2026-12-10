@@ -20,7 +20,7 @@ export default async function DestinationsPage(props: PageProps) {
     <PageContainer
       scrollable={false}
       pageTitle='Điểm đến'
-      pageDescription='Quản lý các điểm đến của bạn.'
+      pageDescription='Quản lý các quốc gia/điểm đến. eSIM nội địa nằm ở menu "eSIM nội địa".'
       pageHeaderAction={<DestinationFormDialogTrigger />}
     >
       <DestinationListingPage />

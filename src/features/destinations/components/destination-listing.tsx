@@ -5,7 +5,12 @@ import { buildCatalogApiFilters } from '@/lib/catalog-filters';
 import { destinationsQueryOptions } from '../api/queries';
 import { DestinationsTable } from './destinations-table/index';
 
-export default function DestinationListingPage() {
+export default function DestinationListingPage({
+  esimType = 'travel'
+}: {
+  /** "Điểm đến" lists countries, "eSIM nội địa" the domestic carriers (vande-0612 #020). */
+  esimType?: 'travel' | 'local';
+}) {
   const page = searchParamsCache.get('page');
   const pageLimit = searchParamsCache.get('perPage');
 
@@ -13,7 +18,8 @@ export default function DestinationListingPage() {
     name: searchParamsCache.get('name'),
     isPopular: searchParamsCache.get('isPopular'),
     isActive: searchParamsCache.get('isActive'),
-    providers: searchParamsCache.get('providers')
+    providers: searchParamsCache.get('providers'),
+    esimType
   });
 
   const sort = searchParamsCache.get('sort');
@@ -35,7 +41,7 @@ export default function DestinationListingPage() {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <DestinationsTable />
+      <DestinationsTable esimType={esimType} />
     </HydrationBoundary>
   );
 }

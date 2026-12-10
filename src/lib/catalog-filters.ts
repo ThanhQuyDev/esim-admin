@@ -45,6 +45,11 @@ export type CatalogFilterParams = {
   /** Khu vực only (vande-0411 #073). */
   regionType?: string[] | null;
   parentId?: string[] | null;
+  /**
+   * Điểm đến lists travel ones, the "eSIM nội địa" menu local ones
+   * (vande-0612 #020); Khu vực lists both.
+   */
+  esimType?: 'travel' | 'local' | 'all';
 };
 
 /** A Có/Không select only means something when exactly one side is picked. */
@@ -90,7 +95,7 @@ export function buildCatalogApiFilters(params: CatalogFilterParams): Record<stri
 
   // Travel and local alike: the API lists travel ones only unless asked
   // (vande-1411 #025).
-  filters.esimType = 'all';
+  filters.esimType = params.esimType ?? 'all';
 
   return filters;
 }

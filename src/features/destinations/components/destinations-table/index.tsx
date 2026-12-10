@@ -12,7 +12,7 @@ import { columns } from './columns';
 
 const columnIds = columns.map((c) => c.id).filter(Boolean) as string[];
 
-export function DestinationsTable() {
+export function DestinationsTable({ esimType = 'travel' }: { esimType?: 'travel' | 'local' }) {
   const [params] = useQueryStates({
     page: parseAsInteger.withDefault(1),
     perPage: parseAsInteger.withDefault(10),
@@ -24,7 +24,7 @@ export function DestinationsTable() {
     sort: getSortingStateParser(columnIds).withDefault([])
   });
 
-  const apiFilters = buildCatalogApiFilters(params);
+  const apiFilters = buildCatalogApiFilters({ ...params, esimType });
 
   const apiSort = params.sort.map((s) => ({
     orderBy: s.id,

@@ -21,6 +21,14 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
+        // Domestic carriers' pages, kept apart from the countries (vande-0612 #020).
+        title: 'eSIM nội địa',
+        url: '/dashboard/local-destinations',
+        icon: 'simCard',
+        isActive: false,
+        items: []
+      },
+      {
         title: 'Khu vực',
         url: '/dashboard/region',
         icon: 'worldMap',

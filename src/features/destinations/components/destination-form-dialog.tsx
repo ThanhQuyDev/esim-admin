@@ -67,12 +67,15 @@ interface DestinationFormDialogProps {
   destination?: Destination;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** A new one opened from the "eSIM nội địa" page starts as Local (vande-0612 #020). */
+  defaultEsimType?: 'travel' | 'local';
 }
 
 export function DestinationFormDialog({
   destination,
   open,
-  onOpenChange
+  onOpenChange,
+  defaultEsimType = 'travel'
 }: DestinationFormDialogProps) {
   const isEdit = !!destination;
 
@@ -87,7 +90,13 @@ export function DestinationFormDialog({
     );
   }
 
-  return <CreateDestinationDialog open={open} onOpenChange={onOpenChange} />;
+  return (
+    <CreateDestinationDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      defaultEsimType={defaultEsimType}
+    />
+  );
 }
 
 /**
@@ -255,10 +264,12 @@ function SearchableCountrySelect({
 
 function CreateDestinationDialog({
   open,
-  onOpenChange
+  onOpenChange,
+  defaultEsimType
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  defaultEsimType: 'travel' | 'local';
 }) {
   const [flagFile, setFlagFile] = useState<File | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -287,7 +298,7 @@ function CreateDestinationDialog({
       keySearch: '',
       isPopular: false,
       mobileHomeRank: '',
-      esimType: 'travel',
+      esimType: defaultEsimType as string,
       localProvider: '',
       isActive: true,
       title: '',
@@ -358,8 +369,12 @@ function CreateDestinationDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title='Điểm đến mới'
-      description='Tạo điểm đến du lịch mới trong hệ thống'
+      title={defaultEsimType === 'local' ? 'eSIM nội địa mới' : 'Điểm đến mới'}
+      description={
+        defaultEsimType === 'local'
+          ? 'Trang sản phẩm cho một nhà mạng nội địa, gắn với nhà cung cấp đã tạo'
+          : 'Tạo điểm đến du lịch mới trong hệ thống'
+      }
       formId='destination-form-dialog'
       isLoading={isPending}
       submitLabel='Tạo mới'
@@ -731,15 +746,20 @@ function EditDestinationDialog({
   );
 }
 
-export function DestinationFormDialogTrigger() {
+export function DestinationFormDialogTrigger({
+  esimType = 'travel'
+}: {
+  esimType?: 'travel' | 'local';
+}) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
       <Button onClick={() => setOpen(true)} size='sm'>
-        <Icons.add className='mr-2 h-4 w-4' /> Thêm điểm đến
+        <Icons.add className='mr-2 h-4 w-4' />{' '}
+        {esimType === 'local' ? 'Thêm eSIM nội địa' : 'Thêm điểm đến'}
       </Button>
-      <DestinationFormDialog open={open} onOpenChange={setOpen} />
+      <DestinationFormDialog open={open} onOpenChange={setOpen} defaultEsimType={esimType} />
     </>
   );
 }
