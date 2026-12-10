@@ -69,7 +69,8 @@ export function ChatMessageBubble({
               : 'bg-muted border-transparent'
         )}
       >
-        <p
+        {/* A div: the reaction picker inside is a div, never valid in a <p>. */}
+        <div
           className={cn(
             'flex items-center gap-1.5 font-medium sm:text-sm',
             isBot
@@ -89,7 +90,9 @@ export function ChatMessageBubble({
               onClick={() => onReply(message)}
               data-testid={`chat-reply-${message.id}`}
               className={cn(
-                'ml-auto shrink-0 rounded-full p-1 opacity-0 transition group-focus-within/message:opacity-100 group-hover/message:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:outline-none',
+                // Always there on a phone or any touch screen, which has no hover
+                // to reveal it (vande-0612 #035); revealed on hover elsewhere.
+                'ml-auto shrink-0 rounded-full p-1 transition focus-visible:ring-2 focus-visible:outline-none sm:opacity-0 sm:group-focus-within/message:opacity-100 sm:group-hover/message:opacity-100 sm:focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
                 isOwn
                   ? 'text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:ring-primary/40'
                   : 'text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:ring-primary/40'
@@ -104,7 +107,7 @@ export function ChatMessageBubble({
           {!isBot && onReact && (
             <ReactionPicker onReact={onReact} testId={`chat-react-${message.id}`} />
           )}
-        </p>
+        </div>
 
         {message.replyTo && (
           <ChatQuotePreview

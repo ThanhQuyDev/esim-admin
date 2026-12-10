@@ -148,7 +148,7 @@ export function ReactionPicker({
         type='button'
         onClick={() => setOpen((o) => !o)}
         data-testid={testId}
-        className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-gray-400 transition-opacity hover:bg-gray-200 hover:text-gray-600 sm:opacity-0 sm:group-hover/message:opacity-100 sm:focus-visible:opacity-100'
+        className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-gray-400 transition-opacity hover:bg-gray-200 hover:text-gray-600 sm:opacity-0 sm:group-hover/message:opacity-100 sm:focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
         aria-label='Thả cảm xúc'
         title='Thả cảm xúc'
       >
