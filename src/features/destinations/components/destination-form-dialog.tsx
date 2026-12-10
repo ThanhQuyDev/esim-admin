@@ -294,6 +294,8 @@ function CreateDestinationDialog({
       titleVi: '',
       description: '',
       descriptionVi: '',
+      notice: '',
+      noticeVi: '',
       providers: ''
     } as CreateDestinationFormValues,
     validators: {
@@ -330,7 +332,11 @@ function CreateDestinationDialog({
           ...(value.titleVi && { titleVi: value.titleVi }),
           ...(value.description && { description: value.description }),
           ...(value.descriptionVi && { descriptionVi: value.descriptionVi }),
-          ...(value.providers && { providers: value.providers })
+          // "Ghi chú đầu trang" when creating too (vande-0612 #018).
+          ...(value.notice && { notice: value.notice }),
+          ...(value.noticeVi && { noticeVi: value.noticeVi }),
+          // A Local destination's plans come from its supplier, not this list.
+          ...(value.esimType !== 'local' && value.providers && { providers: value.providers })
         };
 
         await createMutation.mutateAsync(payload);
@@ -366,6 +372,31 @@ function CreateDestinationDialog({
     >
       <form.AppForm>
         <form.Form id='destination-form-dialog' className='space-y-6'>
+          {/* eSIM Type first, and only the field that type uses (vande-0612
+              #018): Travel takes "Providers", Local its domestic supplier —
+              a Local destination's plans come from that supplier alone, so
+              "Providers" was typed for nothing. */}
+          <form.Subscribe selector={(state) => state.values.esimType ?? 'travel'}>
+            {(esimType) => (
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+                <FormSelectField name='esimType' label='eSIM Type' options={ESIM_TYPE_OPTIONS} />
+                {esimType === 'local' ? (
+                  <FormSelectField
+                    name='localProvider'
+                    label='Chọn nhà cung cấp eSIM nội địa'
+                    options={localProviderOptions}
+                  />
+                ) : (
+                  <FormTextField
+                    name='providers'
+                    label='Providers'
+                    placeholder='Provider1, Provider2...'
+                  />
+                )}
+              </div>
+            )}
+          </form.Subscribe>
+
           {/* Name and country code name the same thing, so they share a row —
               which frees the next row for the two slugs side by side (#033). */}
           <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
@@ -427,19 +458,6 @@ function CreateDestinationDialog({
             label='Vị trí trên mobile (trang chủ)'
             options={MOBILE_HOME_RANK_OPTIONS}
           />
-          {/* Local: a domestic carrier's page, from this destination's title,
-              picture, icon and description (vande-1411 #025). */}
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-            <FormSelectField name='esimType' label='eSIM Type' options={ESIM_TYPE_OPTIONS} />
-            <FormSelectField
-              name='localProvider'
-              label='Nhà cung cấp eSIM nội địa (chỉ khi Local)'
-              options={localProviderOptions}
-            />
-          </div>
-
-          <FormTextField name='providers' label='Providers' placeholder='Provider1, Provider2...' />
-
           <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
             <FormTextField name='title' label='Tiêu đề (EN)' placeholder='Title in English' />
             <FormTextField name='titleVi' label='Tiêu đề (VI)' placeholder='Tiêu đề tiếng Việt' />
@@ -457,6 +475,12 @@ function CreateDestinationDialog({
             label='Mô tả (VI)'
             placeholder='Mô tả tiếng Việt...'
             description='Dùng được biến giá: ${fromPrice} (hiện tiền Việt ở bản tiếng Việt), ${fromPriceK} (giá rút gọn: 58K / $2.07),${fromPriceVnd}, ${fromPriceUsd}, ${planCount}, ${dataRange}, ${dayRange}, ${name}.'
+          />
+
+          <EntityNoticeFields
+            noticeVi=''
+            notice=''
+            onChange={(field, html) => form.setFieldValue(field, html)}
           />
         </form.Form>
       </form.AppForm>
@@ -546,7 +570,7 @@ function EditDestinationDialog({
           // Always sent, so emptying the editor clears the note (#078).
           notice: value.notice ?? '',
           noticeVi: value.noticeVi ?? '',
-          providers: value.providers || undefined
+          providers: value.esimType === 'local' ? undefined : value.providers || undefined
         };
 
         await updateMutation.mutateAsync({
@@ -585,6 +609,31 @@ function EditDestinationDialog({
     >
       <form.AppForm>
         <form.Form id='destination-form-dialog' className='space-y-6'>
+          {/* eSIM Type first, and only the field that type uses (vande-0612
+              #018): Travel takes "Providers", Local its domestic supplier —
+              a Local destination's plans come from that supplier alone, so
+              "Providers" was typed for nothing. */}
+          <form.Subscribe selector={(state) => state.values.esimType ?? 'travel'}>
+            {(esimType) => (
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+                <FormSelectField name='esimType' label='eSIM Type' options={ESIM_TYPE_OPTIONS} />
+                {esimType === 'local' ? (
+                  <FormSelectField
+                    name='localProvider'
+                    label='Chọn nhà cung cấp eSIM nội địa'
+                    options={localProviderOptions}
+                  />
+                ) : (
+                  <FormTextField
+                    name='providers'
+                    label='Providers'
+                    placeholder='Provider1, Provider2...'
+                  />
+                )}
+              </div>
+            )}
+          </form.Subscribe>
+
           {/* Name and country code name the same thing, so they share a row —
               which frees the next row for the two slugs side by side (#033). */}
           <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
@@ -652,19 +701,6 @@ function EditDestinationDialog({
             label='Vị trí trên mobile (trang chủ)'
             options={MOBILE_HOME_RANK_OPTIONS}
           />
-          {/* Local: a domestic carrier's page, from this destination's title,
-              picture, icon and description (vande-1411 #025). */}
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-            <FormSelectField name='esimType' label='eSIM Type' options={ESIM_TYPE_OPTIONS} />
-            <FormSelectField
-              name='localProvider'
-              label='Nhà cung cấp eSIM nội địa (chỉ khi Local)'
-              options={localProviderOptions}
-            />
-          </div>
-
-          <FormTextField name='providers' label='Providers' placeholder='Provider1, Provider2...' />
-
           <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
             <FormTextField name='title' label='Tiêu đề (EN)' placeholder='Title in English' />
             <FormTextField name='titleVi' label='Tiêu đề (VI)' placeholder='Tiêu đề tiếng Việt' />
