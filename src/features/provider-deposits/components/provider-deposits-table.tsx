@@ -19,13 +19,46 @@ import { PROVIDER_LABELS } from '@/features/overview/api/constants';
 import { providerDepositSummaryQueryOptions } from '../api/queries';
 import { ProviderDepositFormDialog } from './provider-deposit-form-dialog';
 import { ProviderDepositEntriesDialog } from './provider-deposit-entries-dialog';
-import type { ProviderDepositSummary } from '../api/types';
+import type { ProviderDepositCurrency, ProviderDepositSummary } from '../api/types';
+import { formatUsd } from './money';
+
+type Figure = 'deposited' | 'spent' | 'expected' | 'reported' | 'difference';
+
+const VND_OF: Record<Figure, keyof ProviderDepositSummary> = {
+  deposited: 'totalDepositedVnd',
+  spent: 'totalSpentVnd',
+  expected: 'expectedBalanceVnd',
+  reported: 'reportedBalanceVnd',
+  difference: 'differenceVnd'
+};
+
+/**
+ * A figure of a row in the unit the table is shown in (vande-0612 #023). The
+ * dollar view uses the server's dollar figures: what was paid in dollars reads
+ * exactly as typed; only VND amounts and the spend go through today's rate.
+ */
+function moneyIn(view: ProviderDepositCurrency) {
+  return (row: ProviderDepositSummary, figure: Figure): string => {
+    if (view === 'USD' && row.usd) {
+      const value = row.usd[figure];
+      return value === null ? '—' : formatUsd(value);
+    }
+    const vnd = row[VND_OF[figure]] as number | null;
+    return vnd === null ? '—' : formatVnd(vnd);
+  };
+}
 
 /**
  * How far the supplier's own figure is from ours. Anything non-zero is worth
  * chasing, so it is coloured rather than left as one more number in a row.
  */
-function DriftCell({ row }: { row: ProviderDepositSummary }) {
+function DriftCell({
+  row,
+  money
+}: {
+  row: ProviderDepositSummary;
+  money: (row: ProviderDepositSummary, figure: Figure) => string;
+}) {
   if (row.differenceVnd === null) {
     return <span className='text-muted-foreground text-sm'>Chưa đối soát</span>;
   }
@@ -42,7 +75,7 @@ function DriftCell({ row }: { row: ProviderDepositSummary }) {
   return (
     <Badge variant='destructive' className='font-mono'>
       {row.differenceVnd > 0 ? '+' : ''}
-      {formatVnd(row.differenceVnd)}
+      {money(row, 'difference')}
     </Badge>
   );
 }
@@ -51,18 +84,48 @@ export function ProviderDepositsTable() {
   const { data } = useSuspenseQuery(providerDepositSummaryQueryOptions());
   const [entryProvider, setEntryProvider] = useState<string | null>(null);
   const [historyProvider, setHistoryProvider] = useState<string | null>(null);
+  const [view, setView] = useState<ProviderDepositCurrency>('VND');
 
   const rows = data.data;
+  const rate = data.usdToVndRate ?? null;
+  const money = moneyIn(view);
+  const currencyOf = (provider: string) =>
+    rows.find((r) => r.provider === provider)?.currency ?? 'VND';
 
   return (
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Ký quỹ theo nhà cung cấp</CardTitle>
+          <div className='flex flex-wrap items-center justify-between gap-3'>
+            <CardTitle>Ký quỹ theo nhà cung cấp</CardTitle>
+            {/* VNĐ or USD (vande-0612 #023). */}
+            <div className='flex items-center gap-2 text-sm'>
+              <span className='text-muted-foreground'>Hiện số theo</span>
+              <div className='inline-flex rounded-md border p-0.5' role='group'>
+                {(['VND', 'USD'] as const).map((unit) => (
+                  <Button
+                    key={unit}
+                    type='button'
+                    size='sm'
+                    variant={view === unit ? 'default' : 'ghost'}
+                    className='h-7 px-3'
+                    disabled={unit === 'USD' && !rows.some((r) => r.usd)}
+                    onClick={() => setView(unit)}
+                    data-testid={`deposit-view-${unit}`}
+                  >
+                    {unit === 'VND' ? 'VNĐ' : 'USD'}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
           <CardDescription>
             &quot;Đã dùng&quot; được cộng tự động từ giá vốn của các đơn đã hoàn tất, nên số dư dự
             kiến luôn khớp với trang Tổng quan. Cột chênh lệch so số dư đối tác báo với số dư dự
             kiến.
+            {view === 'USD' && rate
+              ? ` Khoản nạp bằng USD hiện đúng số đã nhập; khoản nạp bằng VNĐ và tiền đã dùng quy ra USD theo tỷ giá hôm nay ${Math.round(rate).toLocaleString('vi-VN')}₫/$.`
+              : ''}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -95,23 +158,21 @@ export function ProviderDepositsTable() {
                         {PROVIDER_LABELS[row.provider] ?? row.provider}
                       </TableCell>
                       <TableCell className='text-right font-mono'>
-                        {formatVnd(row.totalDepositedVnd)}
+                        {money(row, 'deposited')}
                       </TableCell>
-                      <TableCell className='text-right font-mono'>
-                        {formatVnd(row.totalSpentVnd)}
-                      </TableCell>
+                      <TableCell className='text-right font-mono'>{money(row, 'spent')}</TableCell>
                       <TableCell
                         className={`text-right font-mono font-medium ${
                           row.expectedBalanceVnd < 0 ? 'text-destructive' : ''
                         }`}
                       >
-                        {formatVnd(row.expectedBalanceVnd)}
+                        {money(row, 'expected')}
                       </TableCell>
                       <TableCell className='text-right font-mono'>
-                        {row.reportedBalanceVnd === null ? '—' : formatVnd(row.reportedBalanceVnd)}
+                        {money(row, 'reported')}
                       </TableCell>
                       <TableCell>
-                        <DriftCell row={row} />
+                        <DriftCell row={row} money={money} />
                       </TableCell>
                       <TableCell className='text-muted-foreground text-sm'>
                         {formatTimeDateVn(row.reportedAt) || '—'}
@@ -146,6 +207,8 @@ export function ProviderDepositsTable() {
         <ProviderDepositFormDialog
           key={entryProvider}
           provider={entryProvider}
+          currency={currencyOf(entryProvider)}
+          usdToVndRate={rate}
           open
           onOpenChange={(open) => !open && setEntryProvider(null)}
         />

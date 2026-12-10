@@ -25,8 +25,36 @@ import { PROVIDER_LABELS } from '@/features/overview/api/constants';
 import { providerDepositEntriesQueryOptions } from '../api/queries';
 import { deleteProviderDepositEntryMutation } from '../api/mutations';
 import { ENTRY_TYPE_OPTIONS } from '../api/types';
+import type { ProviderDepositEntry } from '../api/types';
+import { formatUsd } from './money';
 
 const TYPE_LABELS = Object.fromEntries(ENTRY_TYPE_OPTIONS.map((o) => [o.value, o.label]));
+
+/**
+ * A figure as it was typed (vande-0612 #023): dollars for a USD entry, with
+ * the VND it counts as underneath.
+ */
+function Money({
+  entry,
+  typed,
+  vnd
+}: {
+  entry: ProviderDepositEntry;
+  typed: number | string | null | undefined;
+  vnd: number | string | null;
+}) {
+  if (vnd === null) return <>—</>;
+  if (entry.currency !== 'USD') return <>{formatVnd(Number(vnd))}</>;
+  return (
+    <span className='inline-flex flex-col items-end'>
+      <span>{formatUsd(Number(typed ?? 0))}</span>
+      <span className='text-muted-foreground text-xs'>
+        ≈ {formatVnd(Number(vnd))}
+        {entry.exchangeRate ? ` · ${Number(entry.exchangeRate).toLocaleString('vi-VN')}₫/$` : ''}
+      </span>
+    </span>
+  );
+}
 
 interface ProviderDepositEntriesDialogProps {
   provider: string;
@@ -54,7 +82,7 @@ export function ProviderDepositEntriesDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-3xl'>
+      <DialogContent className='sm:max-w-5xl'>
         <DialogHeader>
           <DialogTitle>Lịch sử ký quỹ — {PROVIDER_LABELS[provider] ?? provider}</DialogTitle>
           <DialogDescription>
@@ -97,16 +125,23 @@ export function ProviderDepositEntriesDialog({
                     <TableCell>
                       <Badge variant='secondary'>{TYPE_LABELS[entry.type] ?? entry.type}</Badge>
                     </TableCell>
-                    <TableCell className='text-right font-mono'>
-                      {entry.type === 'reconciliation' ? '—' : formatVnd(Number(entry.amountVnd))}
+                    <TableCell className='text-right font-mono whitespace-nowrap'>
+                      {entry.type === 'reconciliation' ? (
+                        '—'
+                      ) : (
+                        <Money entry={entry} typed={entry.amount} vnd={entry.amountVnd} />
+                      )}
                     </TableCell>
-                    <TableCell className='text-right font-mono'>
-                      {entry.reportedBalanceVnd === null
-                        ? '—'
-                        : formatVnd(Number(entry.reportedBalanceVnd))}
+                    <TableCell className='text-right font-mono whitespace-nowrap'>
+                      <Money
+                        entry={entry}
+                        typed={entry.reportedBalance}
+                        vnd={entry.reportedBalanceVnd}
+                      />
                     </TableCell>
-                    <TableCell className='text-muted-foreground max-w-xs text-sm'>
-                      <span className='line-clamp-2'>{entry.note ?? '—'}</span>
+                    {/* The whole note, wrapped: it was cut after two lines (vande-0612 #023). */}
+                    <TableCell className='text-muted-foreground min-w-[14rem] text-sm whitespace-pre-wrap break-words'>
+                      {entry.note ?? '—'}
                     </TableCell>
                     <TableCell>
                       <Button

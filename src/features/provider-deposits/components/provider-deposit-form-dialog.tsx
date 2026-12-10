@@ -24,9 +24,10 @@ import { cn } from '@/lib/utils';
 import { useAppForm, useFormFields } from '@/components/ui/tanstack-form';
 import { PROVIDER_LABELS, OVERVIEW_PROVIDERS } from '@/features/overview/api/constants';
 import { createProviderDepositEntryMutation } from '../api/mutations';
-import { ENTRY_TYPE_OPTIONS } from '../api/types';
-import type { CreateProviderDepositEntryPayload } from '../api/types';
+import { CURRENCY_OPTIONS, ENTRY_TYPE_OPTIONS } from '../api/types';
+import type { CreateProviderDepositEntryPayload, ProviderDepositCurrency } from '../api/types';
 import {
+  parseAmount,
   parseVndAmount,
   providerDepositEntrySchema,
   type ProviderDepositEntryFormValues
@@ -178,12 +179,18 @@ interface ProviderDepositFormDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Preselected supplier when opened from a table row. */
   provider?: string;
+  /** The currency this supplier's deposit is kept in (vande-0612 #023). */
+  currency?: ProviderDepositCurrency;
+  /** VND for one dollar now, shown as the default rate. */
+  usdToVndRate?: number | null;
 }
 
 export function ProviderDepositFormDialog({
   open,
   onOpenChange,
-  provider
+  provider,
+  currency = 'VND',
+  usdToVndRate
 }: ProviderDepositFormDialogProps) {
   const mutation = useMutation({
     ...createProviderDepositEntryMutation,
@@ -199,6 +206,8 @@ export function ProviderDepositFormDialog({
     defaultValues: {
       provider: provider ?? '',
       type: 'deposit',
+      currency,
+      exchangeRate: '',
       amountVnd: '',
       reportedBalanceVnd: '',
       occurredAt: '',
@@ -206,13 +215,23 @@ export function ProviderDepositFormDialog({
     } as ProviderDepositEntryFormValues,
     validators: { onSubmit: providerDepositEntrySchema },
     onSubmit: async ({ value }) => {
+      // A reconciliation only records what the supplier said, so it must not
+      // move money even if the amount box was left filled in.
+      const amount =
+        value.type === 'reconciliation' ? 0 : (parseAmount(value.amountVnd, value.currency) ?? 0);
+      const reported = value.reportedBalanceVnd.trim()
+        ? parseAmount(value.reportedBalanceVnd, value.currency)
+        : null;
+      const rate = parseVndAmount(value.exchangeRate);
       const payload: CreateProviderDepositEntryPayload = {
         provider: value.provider,
         type: value.type,
-        // A reconciliation only records what the supplier said, so it must not
-        // move money even if the amount box was left filled in.
-        amountVnd: value.type === 'reconciliation' ? 0 : (parseVndAmount(value.amountVnd) ?? 0),
-        reportedBalanceVnd: parseVndAmount(value.reportedBalanceVnd),
+        // Typed in USD or VNĐ (vande-0612 #023); the server keeps it as typed
+        // and counts it in VND for the balance.
+        currency: value.currency,
+        amount,
+        reportedBalance: reported,
+        ...(value.currency === 'USD' && rate ? { exchangeRate: rate } : {}),
         note: value.note.trim() || null,
         ...(parseOccurredAt(value.occurredAt)
           ? { occurredAt: parseOccurredAt(value.occurredAt) }
@@ -271,21 +290,59 @@ export function ProviderDepositFormDialog({
             />
           </div>
 
-          <div className='grid grid-cols-2 gap-4'>
-            <FormTextField
-              name='amountVnd'
-              label='Số tiền (VNĐ)'
-              placeholder='VD: 78,330,000'
-              autoComplete='off'
-            />
-            <FormTextField
-              name='reportedBalanceVnd'
-              label='Số dư nhà cung cấp báo (VNĐ)'
-              placeholder='Bỏ trống nếu chưa kiểm tra'
-              inputMode='numeric'
-              autoComplete='off'
-            />
-          </div>
+          <form.Subscribe selector={(state) => state.values.currency}>
+            {(picked) => {
+              const usd = picked === 'USD';
+              const unit = usd ? 'USD' : 'VNĐ';
+              return (
+                <>
+                  <div className='grid grid-cols-2 gap-4'>
+                    <FormSelectField
+                      name='currency'
+                      label='Đơn vị tiền'
+                      options={CURRENCY_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                    />
+                    {usd ? (
+                      <FormTextField
+                        name='exchangeRate'
+                        label='Tỷ giá (VNĐ / 1 USD)'
+                        placeholder={
+                          usdToVndRate
+                            ? `Bỏ trống = tỷ giá hiện tại ${Math.round(usdToVndRate).toLocaleString('vi-VN')}`
+                            : 'VD: 26,300'
+                        }
+                        inputMode='numeric'
+                        autoComplete='off'
+                      />
+                    ) : (
+                      <div />
+                    )}
+                  </div>
+                  <div className='grid grid-cols-2 gap-4'>
+                    <FormTextField
+                      name='amountVnd'
+                      label={`Số tiền (${unit})`}
+                      placeholder={usd ? 'VD: 2,000.50' : 'VD: 78,330,000'}
+                      autoComplete='off'
+                    />
+                    <FormTextField
+                      name='reportedBalanceVnd'
+                      label={`Số dư nhà cung cấp báo (${unit})`}
+                      placeholder='Bỏ trống nếu chưa kiểm tra'
+                      inputMode={usd ? 'decimal' : 'numeric'}
+                      autoComplete='off'
+                    />
+                  </div>
+                  {usd && (
+                    <p className='text-muted-foreground text-xs'>
+                      Số USD được lưu đúng như nhập, kèm tỷ giá. Để so với tiền đã dùng (tính bằng
+                      VNĐ từ giá vốn đơn hàng), hệ thống quy ra VNĐ theo tỷ giá này.
+                    </p>
+                  )}
+                </>
+              );
+            }}
+          </form.Subscribe>
 
           <p className='text-muted-foreground text-xs'>
             {ENTRY_TYPE_OPTIONS.map((o) => `${o.label}: ${o.hint}`).join(' · ')}
