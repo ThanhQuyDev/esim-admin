@@ -350,7 +350,9 @@ function CreateDestinationDialog({
           ...(value.esimType !== 'local' && value.providers && { providers: value.providers })
         };
 
-        await createMutation.mutateAsync(payload);
+        // A refused save is reported by the mutation's own onError; only an
+        // upload failure reaches the catch below (vande-0612 #021).
+        await createMutation.mutateAsync(payload).catch(() => undefined);
       } catch {
         toast.error('Tải ảnh lên thất bại');
       } finally {
@@ -588,10 +590,14 @@ function EditDestinationDialog({
           providers: value.esimType === 'local' ? undefined : value.providers || undefined
         };
 
-        await updateMutation.mutateAsync({
-          id: destination.id,
-          values: payload
-        });
+        // A refused save is reported by the mutation's own onError; only an
+        // upload failure reaches the catch below (vande-0612 #021).
+        await updateMutation
+          .mutateAsync({
+            id: destination.id,
+            values: payload
+          })
+          .catch(() => undefined);
       } catch {
         toast.error('Tải ảnh lên thất bại');
       } finally {

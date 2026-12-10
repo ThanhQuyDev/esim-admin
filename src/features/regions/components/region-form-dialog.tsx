@@ -138,6 +138,8 @@ function CreateDialog({
       titleVi: '',
       description: '',
       descriptionVi: '',
+      notice: '',
+      noticeVi: '',
       providers: '',
       destinationIds: []
     } as CreateRegionFormValues,
@@ -171,6 +173,9 @@ function CreateDialog({
           ...(value.titleVi && { titleVi: value.titleVi }),
           ...(value.description && { description: value.description }),
           ...(value.descriptionVi && { descriptionVi: value.descriptionVi }),
+          // "Ghi chú đầu trang" when creating, as when editing (vande-0612 #021).
+          ...(value.notice && { notice: value.notice }),
+          ...(value.noticeVi && { noticeVi: value.noticeVi }),
           ...(value.providers && { providers: value.providers }),
           isParent,
           ...(parentId && !isParent && { parentId }),
@@ -179,7 +184,9 @@ function CreateDialog({
           })
         };
 
-        await createMutation.mutateAsync(payload);
+        // A refused save is reported by the mutation's own onError; only an
+        // upload failure reaches the catch below (vande-0612 #021).
+        await createMutation.mutateAsync(payload).catch(() => undefined);
       } catch {
         toast.error('Tải ảnh lên thất bại');
       } finally {
@@ -279,6 +286,12 @@ function CreateDialog({
             label='Mô tả (VI)'
             placeholder='Mô tả tiếng Việt...'
             description='Dùng được biến giá: ${fromPrice} (hiện tiền Việt ở bản tiếng Việt), ${fromPriceK} (giá rút gọn: 58K / $2.07),${fromPriceVnd}, ${fromPriceUsd}, ${planCount}, ${dataRange}, ${dayRange}, ${name}.'
+          />
+
+          <EntityNoticeFields
+            noticeVi=''
+            notice=''
+            onChange={(field, html) => form.setFieldValue(field, html)}
           />
         </form.Form>
       </form.AppForm>
@@ -415,10 +428,14 @@ function EditDialogForm({
           destinationIds: selectedDestinationIds
         };
 
-        await updateMutation.mutateAsync({
-          id: region.id,
-          values: payload
-        });
+        // A refused save is reported by the mutation's own onError; only an
+        // upload failure reaches the catch below (vande-0612 #021).
+        await updateMutation
+          .mutateAsync({
+            id: region.id,
+            values: payload
+          })
+          .catch(() => undefined);
       } catch {
         toast.error('Tải ảnh lên thất bại');
       } finally {
