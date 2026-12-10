@@ -12,7 +12,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type DatePreset, presetOfRange, resolveDatePreset } from '@/lib/date-presets';
 import type { OverviewGroupBy, OverviewPreset, OverviewProvider } from '../api/types';
-import { OVERVIEW_PROVIDERS } from '../api/constants';
+import { useProviderSlugs } from '@/features/providers/api/use-provider-options';
 import { useProviderCodeLabel } from '../api/use-provider-code-label';
 import { PeriodRangePicker, snapRangeToGroupBy } from './period-range-picker';
 
@@ -50,9 +50,10 @@ const groupByOptions: { value: OverviewGroupBy; label: string }[] = [
 export function OverviewFilters({ value, onChange }: OverviewFiltersProps) {
   // Masked on purpose — the codes set in "Danh sách Nhà cung cấp" (vande-1411 #024).
   const providerCodeLabel = useProviderCodeLabel();
+  const providers = useProviderSlugs();
   const providerOptions: { value: OverviewProvider | 'all'; label: string }[] = [
     { value: 'all', label: 'Tất cả provider' },
-    ...OVERVIEW_PROVIDERS.map((value) => ({
+    ...providers.map((value) => ({
       value,
       label: providerCodeLabel(value)
     }))

@@ -48,7 +48,8 @@ function useLocalProviderOptions() {
   return [
     { value: '', label: '— Chọn nhà cung cấp —' },
     ...(data?.data ?? [])
-      .filter((row) => row.provider.endsWith('-noidia'))
+      // A supplier created by hand under any name counts too (vande-0612 #017).
+      .filter((row) => row.provider.endsWith('-noidia') || (row.isManual && !row.isApi))
       .map((row) => ({
         value: row.provider,
         label: `${row.displayName || row.provider} (${row.provider})`

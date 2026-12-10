@@ -19,12 +19,11 @@ import type {
   OverviewPreset,
   OverviewProvider
 } from '../api/types';
-import { OVERVIEW_PROVIDERS } from '../api/constants';
+import { useProviderSlugs } from '@/features/providers/api/use-provider-options';
 import { useProviderCodeLabel } from '../api/use-provider-code-label';
 
 const presets = ['today', 'yesterday', 'last7days', 'last30days'] as const;
 const groupings = ['day', 'week', 'month', 'year'] as const;
-const providers = OVERVIEW_PROVIDERS;
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 function vnDateBoundary(value: string, endOfDay: boolean) {
@@ -41,12 +40,14 @@ function vnDateBoundary(value: string, endOfDay: boolean) {
 
 export function OverviewDashboard() {
   const providerCodeLabel = useProviderCodeLabel();
+  const providers = useProviderSlugs();
   const [urlFilters, setUrlFilters] = useQueryStates(
     {
       // What happened today first (vande-0411 #023).
       preset: parseAsStringLiteral(presets).withDefault('today'),
       groupBy: parseAsStringLiteral(groupings).withDefault('day'),
-      provider: parseAsStringLiteral(providers),
+      // Any supplier, built-in or created by hand (vande-0612 #017).
+      provider: parseAsString,
       from: parseAsString,
       to: parseAsString
     },

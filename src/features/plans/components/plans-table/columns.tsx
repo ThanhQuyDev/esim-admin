@@ -178,6 +178,8 @@ function RegionCell({ region }: { region: NonNullable<Plan['region']> }) {
 }
 
 export type PlanColumnOptions = {
+  /** Every supplier in "Danh sách Nhà cung cấp" (vande-0612 #017). */
+  providerOptions?: { value: string; label: string }[];
   /** APN values in use, fetched at runtime (#010). */
   apnOptions?: { value: string; label: string }[];
   /**
@@ -194,7 +196,7 @@ const YES_NO_OPTIONS = [
 ];
 
 export function buildColumns(options: PlanColumnOptions = {}): ColumnDef<Plan>[] {
-  const { apnOptions = [], locationOptions = [] } = options;
+  const { apnOptions = [], locationOptions = [], providerOptions = PROVIDER_OPTIONS } = options;
   return [
     {
       id: 'select',
@@ -269,7 +271,7 @@ export function buildColumns(options: PlanColumnOptions = {}): ColumnDef<Plan>[]
         variant: 'multiSelect' as const,
         // The shared supplier list, so the domestic suppliers ("iTel nội
         // địa"…, vande #001) are filterable here too.
-        options: PROVIDER_OPTIONS
+        options: providerOptions
       }
     },
     {

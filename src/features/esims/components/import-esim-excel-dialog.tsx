@@ -35,50 +35,38 @@ const KIND_COPY: Record<
     button: string;
     title: string;
     description: string;
-    carriers: string[];
-    placeholder: string;
   }
 > = {
   domestic: {
     button: 'Import eSIM nội địa',
     title: 'Import eSIM nội địa từ Excel',
     description:
-      'SIM data dùng trong nước. Gói nhập ở đây hiện trong tab "eSIM nội địa" ở trang chủ và có trang riêng cho từng nhà mạng, nhà cung cấp ghi là "<Nhà mạng> nội địa". File có cột "eSIM Type" thì dòng Local là nội địa, dòng Travel là du lịch — cột này được ưu tiên hơn nút bấm.',
-    carriers: ['Wintel', 'iTEL', 'VNSKY'],
-    placeholder: 'VD: Wintel, iTEL, VNSKY'
+      'SIM data dùng trong nước. Gói nhập ở đây hiện trong tab "eSIM nội địa" ở trang chủ và có trang riêng cho từng nhà mạng. File có cột "eSIM Type" thì dòng Local là nội địa, dòng Travel là du lịch — cột này được ưu tiên hơn nút bấm.'
   },
   travel: {
     button: 'Import eSIM du lịch (nhà mạng VN)',
     title: 'Import eSIM du lịch của nhà mạng trong nước',
     description:
-      'eSIM cho khách đi nước ngoài do nhà mạng Việt Nam bán. Gói nhập ở đây hiện trong tab Quốc gia → Việt Nam cùng các gói du lịch khác, KHÔNG vào tab eSIM nội địa. File có cột "eSIM Type" thì dòng Travel là du lịch, dòng Local là nội địa — cột này được ưu tiên hơn nút bấm.',
-    carriers: ['Viettel'],
-    placeholder: 'VD: Viettel'
+      'eSIM cho khách đi nước ngoài do nhà mạng Việt Nam bán. Gói nhập ở đây hiện trong tab Quốc gia → Việt Nam cùng các gói du lịch khác, KHÔNG vào tab eSIM nội địa. File có cột "eSIM Type" thì dòng Travel là du lịch, dòng Local là nội địa — cột này được ưu tiên hơn nút bấm.'
   }
 };
 
 export function ImportEsimExcelDialog({ kind }: { kind: EsimKind }) {
   const copy = KIND_COPY[kind];
   // Hai dialog cùng nằm trên thanh công cụ của trang eSIM, nên id phải khác
-  // nhau: trùng id thì label bấm vào sẽ nhảy sang ô của dialog kia và datalist
-  // gợi ý sai nhà mạng.
-  const ids = {
-    carrier: `esim-carrier-${kind}`,
-    carrierOptions: `esim-carrier-options-${kind}`,
-    file: `esim-file-${kind}`
-  };
+  // nhau: trùng id thì label bấm vào sẽ nhảy sang ô của dialog kia.
+  const ids = { file: `esim-file-${kind}` };
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [carrier, setCarrier] = useState('');
   const [importResult, setImportResult] = useState<ImportEsimsExcelResponse | null>(null);
   const [resultDialogOpen, setResultDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { mutate, isPending } = useMutation({
     ...importEsimsExcelMutation,
-    onSuccess: (data, variables) => {
+    onSuccess: (data) => {
       toast.success(
-        `Import eSIM ${variables.provider || 'nội địa'} hoàn tất: ${data.created} tạo mới, ${data.skipped} bỏ qua, ${data.planCreated} plan tạo mới`
+        `Import ${kind === 'domestic' ? 'eSIM nội địa' : 'eSIM du lịch'} hoàn tất: ${data.created} tạo mới, ${data.skipped} bỏ qua, ${data.planCreated} plan tạo mới`
       );
       handleReset();
       setOpen(false);
@@ -92,7 +80,6 @@ export function ImportEsimExcelDialog({ kind }: { kind: EsimKind }) {
 
   const handleReset = useCallback(() => {
     setFile(null);
-    setCarrier('');
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
@@ -117,20 +104,16 @@ export function ImportEsimExcelDialog({ kind }: { kind: EsimKind }) {
   }, []);
 
   const handleSubmit = useCallback(() => {
-    const provider = carrier.trim();
-    // The domestic template names the carrier on every row (one file lists
-    // iTel, Wintel and VNSKY together — #066), so the field is optional there.
-    if (!provider && kind !== 'domestic') {
-      toast.error('Vui lòng nhập tên nhà mạng');
-      return;
-    }
+    // No carrier to pick any more: the file's "Provider" column names each
+    // row's supplier, created beforehand in "Danh sách Nhà cung cấp"
+    // (vande-0612 #017).
     if (!file) {
       toast.error('Vui lòng chọn file Excel');
       return;
     }
 
-    mutate({ file, provider, esimKind: kind });
-  }, [carrier, file, kind, mutate]);
+    mutate({ file, esimKind: kind });
+  }, [file, kind, mutate]);
 
   return (
     <>
@@ -153,45 +136,13 @@ export function ImportEsimExcelDialog({ kind }: { kind: EsimKind }) {
           <DialogHeader>
             <DialogTitle>{copy.title}</DialogTitle>
             <DialogDescription>
-              {copy.description}{' '}
-              {kind === 'domestic'
-                ? 'Dùng file mẫu eSIM nội địa (dòng tiêu đề tiếng Anh; có thể giữ dòng tiếng Việt ở trên). Mỗi dòng lấy nhà mạng theo cột Carrier trong file.'
-                : 'Nhà mạng nhập ở đây áp dụng cho mọi dòng và ghi đè cột Carrier trong file.'}
+              {copy.description} Nhà cung cấp của từng dòng lấy theo cột &quot;Provider&quot; (sau
+              cột &quot;eSIM Type&quot;) = &quot;Tên hệ thống&quot; của nhà cung cấp đã tạo trong
+              Danh sách Nhà cung cấp. Nhà cung cấp chưa có thì dòng đó báo lỗi và không tạo gì.
             </DialogDescription>
           </DialogHeader>
 
           <div className='grid gap-4 py-4'>
-            {/* Carrier */}
-            <div className='grid gap-2'>
-              <Label htmlFor={ids.carrier}>
-                Nhà mạng{' '}
-                {kind === 'domestic' ? (
-                  <span className='text-muted-foreground font-normal'>(không bắt buộc)</span>
-                ) : (
-                  <span className='text-destructive'>*</span>
-                )}
-              </Label>
-              <Input
-                id={ids.carrier}
-                list={ids.carrierOptions}
-                placeholder={copy.placeholder}
-                value={carrier}
-                onChange={(e) => setCarrier(e.target.value)}
-                disabled={isPending}
-                autoComplete='off'
-              />
-              <datalist id={ids.carrierOptions}>
-                {copy.carriers.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-              <p className='text-muted-foreground text-xs'>
-                {kind === 'domestic'
-                  ? 'Chỉ dùng cho dòng để trống cột Carrier.'
-                  : 'Chọn nhà mạng có sẵn hoặc gõ tên nhà mạng mới.'}
-              </p>
-            </div>
-
             {/* File */}
             <div className='grid gap-2'>
               <Label htmlFor={ids.file}>

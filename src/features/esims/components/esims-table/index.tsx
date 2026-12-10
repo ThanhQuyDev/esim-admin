@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import type { Esim } from '../../api/types';
 import { DataTable } from '@/components/ui/table/data-table';
 import { DataTableToolbar } from '@/components/ui/table/data-table-toolbar';
@@ -19,7 +19,8 @@ import { AlertModal } from '@/components/modal/alert-modal';
 import { toast } from 'sonner';
 import { bulkDeleteEsimsMutation } from '../../api/mutations';
 import { DateRangeFilter } from '@/components/date-range-filter';
-import { columns } from './columns';
+import { buildEsimColumns } from './columns';
+import { useProviderOptions } from '@/features/providers/api/use-provider-options';
 import { useEsimListFilters } from './use-esim-list-filters';
 
 const NO_ESIMS: Esim[] = [];
@@ -42,6 +43,8 @@ function EsimsTableContent() {
     retry: 1
   });
   const pageCount = Math.ceil((data?.totalCount ?? 0) / params.perPage);
+  const providerOptions = useProviderOptions();
+  const columns = useMemo(() => buildEsimColumns(providerOptions), [providerOptions]);
 
   const { table } = useDataTable({
     data: data?.data ?? NO_ESIMS,

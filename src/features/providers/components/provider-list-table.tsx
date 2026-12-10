@@ -65,9 +65,9 @@ function deleteBlocker(row: ProviderSalesStatus): string | null {
 }
 
 /**
- * "+ Thêm nhà cung cấp" and "Cập nhật" (vande-1411 #024). A new one is a domestic
- * supplier imported by file: its system name gets "-noidia", the provider the
- * import gives a domestic file's plans.
+ * "+ Thêm nhà cung cấp" and "Cập nhật" (vande-1411 #024). A new one is a
+ * supplier imported by file, domestic or travel: its system name is kept as
+ * typed and is what the import file's "Provider" column names (vande-0612 #017).
  */
 export function ProviderFormDialog({
   row,
@@ -103,10 +103,7 @@ export function ProviderFormDialog({
     onError: (error) => toast.error(error.message || 'Cập nhật thất bại')
   });
 
-  const cleanSlug = slug
-    .trim()
-    .toLowerCase()
-    .replace(/-noidia$/, '');
+  const cleanSlug = slug.trim().toLowerCase();
   const slugOk = /^[a-z0-9][a-z0-9_-]{0,56}$/.test(cleanSlug);
   const canSave = displayName.trim() && shortCode.trim() && (editing || slugOk);
   const pending = create.isPending || update.isPending;
@@ -140,7 +137,7 @@ export function ProviderFormDialog({
           <DialogDescription>
             {editing
               ? 'Đổi tên gọi và tên viết tắt hiện ở trang tổng quan. Tên hệ thống không đổi được vì gói, eSIM và đơn hàng đang dùng tên này.'
-              : 'Chỉ dành cho nhà cung cấp eSIM nội địa nhập bằng file (không có API). Nhà cung cấp kết nối API cần lập trình viên tích hợp, không thêm ở đây.'}
+              : 'Dành cho nhà cung cấp eSIM nội địa hoặc eSIM du lịch nhập bằng file (không có API). Nhà cung cấp kết nối API cần lập trình viên tích hợp, không thêm ở đây.'}
           </DialogDescription>
         </DialogHeader>
         <div className='space-y-4'>
@@ -166,15 +163,15 @@ export function ProviderFormDialog({
                 id='provider-slug'
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder='VD: vietnamobile'
+                placeholder='VD: vnm-noidia, vinaphone'
                 maxLength={64}
               />
               <p className='text-muted-foreground text-xs'>
-                Chữ thường không dấu, số, &quot;-&quot;. Hệ thống lưu thành{' '}
-                <span className='font-mono'>{cleanSlug || 'vietnamobile'}-noidia</span>. Cột
-                Provider trong file import eSIM nội địa ghi{' '}
-                <span className='font-mono'>{cleanSlug || 'vietnamobile'}</span> và eSIM Type là{' '}
-                <span className='font-mono'>Local</span>.
+                Chữ thường không dấu, số, &quot;-&quot;. Hệ thống lưu đúng như nhập. Cột Provider
+                trong file import eSIM ghi{' '}
+                <span className='font-mono'>{cleanSlug || 'vnm-noidia'}</span>; cột eSIM Type ghi{' '}
+                <span className='font-mono'>Local</span> (nội địa) hoặc{' '}
+                <span className='font-mono'>Travel</span> (du lịch).
               </p>
               {slug && !slugOk ? (
                 <p className='text-destructive text-xs'>Tên hệ thống chưa đúng định dạng.</p>
@@ -305,9 +302,10 @@ export function ProviderListTable() {
       <CardHeader>
         <CardTitle>Danh sách nhà cung cấp</CardTitle>
         <CardDescription>
-          Trạng thái theo tab <strong>Bật/tắt bán</strong>. &quot;+ Thêm nhà cung cấp&quot; chỉ dành
-          cho nhà cung cấp eSIM nội địa nhập bằng file, không có API. Nhà cung cấp kết nối API hoặc
-          đã có gói, eSIM, đơn hàng thì không xoá được, chỉ tắt bán.
+          Trạng thái theo tab <strong>Bật/tắt bán</strong>. &quot;+ Thêm nhà cung cấp&quot; dành cho
+          nhà cung cấp eSIM nội địa hoặc du lịch nhập bằng file, không có API. Import eSIM không tự
+          tạo nhà cung cấp: tạo ở đây trước. Nhà cung cấp kết nối API hoặc đã có gói, eSIM, đơn hàng
+          thì không xoá được, chỉ tắt bán.
         </CardDescription>
       </CardHeader>
       <CardContent>

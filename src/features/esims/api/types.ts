@@ -256,8 +256,11 @@ export type EsimKind = 'domestic' | 'travel';
 
 export type ImportEsimsExcelPayload = {
   file: File;
-  /** Local carrier for every row, e.g. "Viettel". Overrides the file's Carrier column. */
-  provider: string;
+  /**
+   * No longer sent by the import dialog: the file's "Provider" column names
+   * each row's supplier (vande-0612 #017).
+   */
+  provider?: string;
   esimKind: EsimKind;
 };
 

@@ -8,7 +8,9 @@ export type OverviewProvider =
   | 'viettel-noidia'
   | 'itel-noidia'
   | 'wintel-noidia'
-  | 'vnsky-noidia';
+  | 'vnsky-noidia'
+  // Any supplier created in "Danh sách Nhà cung cấp" (vande-0612 #017).
+  | (string & {});
 
 export type OverviewPreset = 'today' | 'yesterday' | 'last7days' | 'last30days';
 export type OverviewGroupBy = 'day' | 'week' | 'month' | 'year';

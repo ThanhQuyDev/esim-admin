@@ -3,9 +3,12 @@
 import { parseAsArrayOf, parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import { getSortingStateParser } from '@/lib/parsers';
 import { buildEsimApiFilters } from '../../utils/esim-filters';
-import { columns } from './columns';
+import { buildEsimColumns } from './columns';
 
-const columnIds = columns.map((c) => c.id).filter(Boolean) as string[];
+// Column ids only: the options do not change them.
+const columnIds = buildEsimColumns([])
+  .map((c) => c.id)
+  .filter(Boolean) as string[];
 
 /**
  * The eSIM list's filters, read from the URL. Shared by the table and the

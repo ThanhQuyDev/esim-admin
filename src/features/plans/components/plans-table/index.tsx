@@ -16,6 +16,7 @@ import { planApnOptionsQueryOptions, plansQueryOptions } from '../../api/queries
 import { destinationsQueryOptions } from '@/features/destinations/api/queries';
 import { regionsQueryOptions } from '@/features/regions/api/queries';
 import { buildColumns } from './columns';
+import { useProviderOptions } from '@/features/providers/api/use-provider-options';
 import { usePlanListFilters } from './use-plan-list-filters';
 import { BatchDiscountDialog } from '../batch-discount-dialog';
 import { BulkDeletePlansButton } from '../bulk-delete-plans-button';
@@ -68,9 +69,12 @@ function PlansTableContent() {
     regionsQueryOptions({ page: 1, limit: OPTIONS_LIMIT })
   );
 
+  // Suppliers created by hand too (vande-0612 #017).
+  const providerOptions = useProviderOptions();
   const tableColumns = useMemo(
     () =>
       buildColumns({
+        providerOptions,
         apnOptions: apnValues.map((apn) => ({ value: apn, label: apn })),
         locationOptions: [
           { value: 'r:all', label: 'Tất cả khu vực', keywords: ['khu vuc', 'region'] },
@@ -87,7 +91,7 @@ function PlansTableContent() {
           }))
         ]
       }),
-    [apnValues, destinationsData.data, regionsData.data]
+    [apnValues, destinationsData.data, regionsData.data, providerOptions]
   );
 
   const { table } = useDataTable({

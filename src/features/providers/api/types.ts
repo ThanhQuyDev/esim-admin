@@ -22,7 +22,7 @@ export type ProviderSalesStatus = {
   esimCount: number;
 };
 
-/** "+ Thêm nhà cung cấp": the carrier slug becomes "<slug>-noidia". */
+/** "+ Thêm nhà cung cấp": the system name is stored as typed (vande-0612 #017). */
 export type CreateProviderPayload = {
   displayName: string;
   provider: string;
