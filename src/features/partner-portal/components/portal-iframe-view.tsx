@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -164,8 +165,11 @@ function IframeCard({ link }: { link: MyLink }) {
               Sao chép mã nhúng
             </Button>
             <Button size='sm' variant='outline' asChild>
+              <Link href='/dashboard/portal/iframe-demo'>Xem demo</Link>
+            </Button>
+            <Button size='sm' variant='outline' asChild>
               <a href={iframeUrl(link.code, lang)} target='_blank' rel='noopener noreferrer'>
-                Xem thử
+                Mở trong tab mới
               </a>
             </Button>
           </div>
