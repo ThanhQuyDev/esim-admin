@@ -34,6 +34,14 @@ export const portalNavGroups: NavGroup[] = [
         items: []
       },
       {
+        // The partner's embeddable shop (iframe-kol-v36).
+        title: 'Iframe bán hàng',
+        url: '/dashboard/portal/iframe',
+        icon: 'code',
+        isActive: false,
+        items: []
+      },
+      {
         title: 'Mã giảm giá',
         url: '/dashboard/portal/coupons',
         icon: 'miniTag',
@@ -162,6 +170,7 @@ export const DISTRIBUTION_ONLY_PORTAL_URLS = [
  */
 export const AFFILIATE_ONLY_PORTAL_URLS = [
   '/dashboard/portal/links',
+  '/dashboard/portal/iframe',
   '/dashboard/portal/coupons',
   '/dashboard/portal/commissions',
   '/dashboard/portal/payouts'

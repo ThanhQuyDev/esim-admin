@@ -30,7 +30,9 @@ const RULE_LABEL: Record<string, string> = {
     'Mã chung (công khai cho mọi khách) không ghi đè link khách đã bấm — link thắng.',
   recent_link_beats_coupon:
     'Khách bấm link nội dung chưa tới 30 phút trước khi nhập mã — mã không ghi đè, link thắng.',
-  coupon_beats_link: 'Mã riêng của đối tác do khách tự nhập thắng link bấm từ trước đó.'
+  coupon_beats_link: 'Mã riêng của đối tác do khách tự nhập thắng link bấm từ trước đó.',
+  iframe_beats_coupon:
+    'Khách mua ngay trong iframe của đối tác trên trang web của họ — đơn thuộc đối tác đó, mã giảm giá không ghi đè.'
 };
 
 const SOURCE_LABEL: Record<string, string> = {

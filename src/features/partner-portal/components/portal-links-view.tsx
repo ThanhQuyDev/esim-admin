@@ -69,7 +69,7 @@ import {
 } from './portal-link-dialogs';
 import { ChannelPerformanceCard, DeletedLinksTable } from './portal-links-extra';
 import {
-  CHANNELS,
+  LINK_CHANNELS,
   LINK_PERIODS,
   LINK_STATE,
   type LinkPeriod,
@@ -359,7 +359,7 @@ export function PortalLinksView() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CHANNELS.map((c) => (
+                  {LINK_CHANNELS.map((c) => (
                     <SelectItem key={c.value} value={c.value}>
                       {c.label}
                     </SelectItem>
@@ -597,7 +597,7 @@ export function PortalLinksView() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value='all'>Tất cả kênh</SelectItem>
-                      {CHANNELS.map((c) => (
+                      {LINK_CHANNELS.map((c) => (
                         <SelectItem key={c.value} value={c.value}>
                           {c.label}
                         </SelectItem>

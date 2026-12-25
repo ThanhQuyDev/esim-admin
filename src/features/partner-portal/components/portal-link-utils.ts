@@ -10,8 +10,14 @@ export const CHANNELS = [
   { value: 'website', label: 'Trang web' },
   { value: 'instagram', label: 'Instagram' },
   { value: 'threads', label: 'Threads' },
-  { value: 'other', label: 'Kênh khác' }
+  { value: 'other', label: 'Kênh khác' },
+  // Orders through the partner's iframe (iframe-kol-v36); not offered when
+  // making a link, the iframe page makes these.
+  { value: 'iframe', label: 'Iframe' }
 ];
+
+/** The channels a marketing link can be made for (not the iframe's). */
+export const LINK_CHANNELS = CHANNELS.filter((c) => c.value !== 'iframe');
 
 export function shortLinkOf(code: string): string {
   // /go/<code> is the route the site actually serves — /r/ 404s (#024).

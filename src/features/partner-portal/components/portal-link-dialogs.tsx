@@ -46,7 +46,7 @@ import {
 } from '../api/service';
 import type { MyLink, MyLinkEvent } from '../api/types';
 import {
-  CHANNELS,
+  LINK_CHANNELS,
   LINK_PERIODS,
   LINK_STATE,
   type LinkPeriod,
@@ -468,7 +468,7 @@ export function EditLinkDialog({ link, onClose }: { link: MyLink; onClose: () =>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {CHANNELS.map((c) => (
+                {LINK_CHANNELS.map((c) => (
                   <SelectItem key={c.value} value={c.value}>
                     {c.label}
                   </SelectItem>

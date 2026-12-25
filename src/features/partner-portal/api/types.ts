@@ -220,6 +220,10 @@ export type MyLink = {
   code: string;
   label: string;
   targetPath: string | null;
+  /** `iframe`: the partner's embeddable shop (iframe-kol-v36). */
+  kind?: 'link' | 'iframe';
+  /** The sites an iframe may be shown on. */
+  embedDomains?: string[];
   /** `suspended` = "Bị đình chỉ" while the account is held or locked (doitac-1410 #004). */
   status: 'active' | 'inactive' | 'suspended';
   clickCount: number;
@@ -277,6 +281,8 @@ export type MyChannelPerformance = {
 
 /** The link list's filters and order (doitac-1410 #018). */
 export type MyLinksQuery = {
+  /** Marketing links (default) or the partner's iframes. */
+  kind?: 'link' | 'iframe';
   status?: string;
   channel?: string;
   from?: string;
@@ -304,11 +310,17 @@ export type MyLinkDetail = MyLink & {
   events: MyLinkEvent[];
 };
 
-export type CreateLinkPayload = { label: string; targetPath?: string };
+export type CreateLinkPayload = {
+  label: string;
+  targetPath?: string;
+  kind?: 'link' | 'iframe';
+  embedDomains?: string[];
+};
 export type UpdateLinkPayload = {
   label?: string;
   targetPath?: string;
   isActive?: boolean;
+  embedDomains?: string[];
 };
 
 export type MyCommission = {
