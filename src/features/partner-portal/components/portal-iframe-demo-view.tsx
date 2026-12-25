@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,7 +16,9 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select';
-import { myFilteredLinksQueryOptions } from '../api/queries';
+import { updateLinkMutation } from '../api/mutations';
+import { myFilteredLinksQueryOptions, partnerPortalKeys } from '../api/queries';
+import { ESIM_YELLOW, IframeColorPicker, isHex } from './portal-iframe-color';
 import { iframeUrl } from './portal-iframe-view';
 
 type Device = 'desktop' | 'mobile';
@@ -54,11 +58,42 @@ export function PortalIframeDemoView() {
   const [device, setDevice] = useState<Device>('desktop');
   const [lang, setLang] = useState<Lang>('vi');
   const [reload, setReload] = useState(0);
+  const params = useSearchParams();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (id === null && iframes.length) setId(iframes[0].id);
-  }, [id, iframes]);
+    if (id !== null || !iframes.length) return;
+    // From the Iframe page's "Xem màu này trong demo": that iframe.
+    const asked = Number(params.get('id'));
+    setId(iframes.some((l) => l.id === asked) ? asked : iframes[0].id);
+  }, [id, iframes, params]);
   const link = useMemo(() => iframes.find((l) => l.id === id) ?? iframes[0], [iframes, id]);
+
+  // The colour being tried: the saved one, or the one the Iframe page sent.
+  const [color, setColor] = useState('');
+  useEffect(() => {
+    if (!link) return;
+    const asked = `#${params.get('theme') ?? ''}`;
+    setColor(
+      link.id === Number(params.get('id')) && isHex(asked)
+        ? asked.toLowerCase()
+        : (link.embedColor ?? ESIM_YELLOW)
+    );
+  }, [link, params]);
+  // The iframe reloads with it once the picker rests.
+  const [shownColor, setShownColor] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setShownColor(isHex(color) ? color.toLowerCase() : ''), 400);
+    return () => clearTimeout(t);
+  }, [color]);
+  const save = useMutation({
+    ...updateLinkMutation,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: partnerPortalKeys.links() });
+      toast.success('Đã lưu màu. Khách thấy màu mới sau khoảng 1 phút.');
+    },
+    onError: (e: Error) => toast.error(e.message || 'Không lưu được màu.')
+  });
 
   if (isLoading) return <p className='text-muted-foreground text-sm'>Đang tải…</p>;
   if (!link) {
@@ -77,7 +112,9 @@ export function PortalIframeDemoView() {
     );
   }
 
-  const src = iframeUrl(link.code, lang);
+  const pageUrl = iframeUrl(link.code, lang);
+  const src = shownColor ? `${pageUrl}?theme=${shownColor.slice(1)}` : pageUrl;
+  const savedColor = link.embedColor ?? ESIM_YELLOW;
   const site = siteOf(link.embedDomains);
   const text = ARTICLE[lang];
   const active = link.status === 'active';
@@ -152,6 +189,39 @@ export function PortalIframeDemoView() {
           </a>
         </Button>
       </div>
+
+      <Card>
+        <CardContent className='flex flex-wrap items-end justify-between gap-4 py-4'>
+          <div className='space-y-2'>
+            <p className='text-sm font-medium'>Màu chủ đạo</p>
+            <IframeColorPicker idPrefix='demo' value={color} onChange={setColor} />
+          </div>
+          <div className='flex gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={color.toLowerCase() === savedColor}
+              onClick={() => setColor(savedColor)}
+            >
+              Về màu đã lưu
+            </Button>
+            <Button
+              size='sm'
+              disabled={!isHex(color) || color.toLowerCase() === savedColor || save.isPending}
+              onClick={() =>
+                save.mutate({
+                  id: link.id,
+                  data: {
+                    embedColor: color.toLowerCase() === ESIM_YELLOW ? null : color.toLowerCase()
+                  }
+                })
+              }
+            >
+              Lưu màu này
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className='rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100'>
         Đây là bản xem thử: lượt xem và đơn mua ở đây không được tính hoa hồng. Khách thật sẽ thấy

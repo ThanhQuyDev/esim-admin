@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import PageContainer from '@/components/layout/page-container';
 import { PortalIframeDemoView } from '@/features/partner-portal/components/portal-iframe-demo-view';
 import { PortalFeatureGate } from '@/features/partner-portal/components/portal-feature-gate';
@@ -18,7 +19,9 @@ export default function PortalIframeDemoPage() {
         title='Iframe bán hàng chưa được bật'
         description='Chương trình tiếp thị chưa được bật cho tài khoản của bạn. Liên hệ esim.vn nếu bạn muốn nhúng iframe bán hàng.'
       >
-        <PortalIframeDemoView />
+        <Suspense>
+          <PortalIframeDemoView />
+        </Suspense>
       </PortalFeatureGate>
     </PageContainer>
   );

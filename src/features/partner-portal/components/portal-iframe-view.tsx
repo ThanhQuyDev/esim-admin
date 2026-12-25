@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { ESIM_YELLOW, IframeColorPicker, isHex } from './portal-iframe-color';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -54,6 +55,8 @@ function IframeCard({ link }: { link: MyLink }) {
   const [domains, setDomains] = useState((link.embedDomains ?? []).join('\n'));
   const [lang, setLang] = useState<'vi' | 'en'>('vi');
   const saved = (link.embedDomains ?? []).join('\n');
+  const savedColor = link.embedColor ?? ESIM_YELLOW;
+  const [color, setColor] = useState(savedColor);
   const update = useMutation({
     ...updateLinkMutation,
     onSuccess: () => {
@@ -135,6 +138,40 @@ function IframeCard({ link }: { link: MyLink }) {
           >
             Lưu tên miền
           </Button>
+        </div>
+
+        <div className='space-y-2'>
+          <Label>Màu chủ đạo</Label>
+          <p className='text-muted-foreground text-xs'>
+            Màu của nút mua, thanh toán và các ô đang chọn trong iframe, cho hợp với trang web của
+            bạn. Chữ trên nút tự chuyển đen hoặc trắng cho dễ đọc.
+          </p>
+          <IframeColorPicker idPrefix={`c-${link.id}`} value={color} onChange={setColor} />
+          <div className='flex flex-wrap gap-2'>
+            <Button
+              size='sm'
+              disabled={!isHex(color) || color.toLowerCase() === savedColor || update.isPending}
+              onClick={() =>
+                update.mutate({
+                  id: link.id,
+                  data: {
+                    embedColor: color.toLowerCase() === ESIM_YELLOW ? null : color.toLowerCase()
+                  }
+                })
+              }
+            >
+              Lưu màu
+            </Button>
+            <Button size='sm' variant='outline' asChild>
+              <Link
+                href={`/dashboard/portal/iframe-demo?id=${link.id}${
+                  isHex(color) ? `&theme=${color.slice(1).toLowerCase()}` : ''
+                }`}
+              >
+                Xem màu này trong demo
+              </Link>
+            </Button>
+          </div>
         </div>
 
         <div className='space-y-2'>

@@ -224,6 +224,8 @@ export type MyLink = {
   kind?: 'link' | 'iframe';
   /** The sites an iframe may be shown on. */
   embedDomains?: string[];
+  /** The iframe's main colour (#rrggbb); null = esim.vn's yellow. */
+  embedColor?: string | null;
   /** `suspended` = "Bị đình chỉ" while the account is held or locked (doitac-1410 #004). */
   status: 'active' | 'inactive' | 'suspended';
   clickCount: number;
@@ -315,12 +317,14 @@ export type CreateLinkPayload = {
   targetPath?: string;
   kind?: 'link' | 'iframe';
   embedDomains?: string[];
+  embedColor?: string | null;
 };
 export type UpdateLinkPayload = {
   label?: string;
   targetPath?: string;
   isActive?: boolean;
   embedDomains?: string[];
+  embedColor?: string | null;
 };
 
 export type MyCommission = {
